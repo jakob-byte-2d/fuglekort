@@ -3999,7 +3999,6 @@ function tellingHtml() {
       <ul class="fakta">
         <li>Tell gjerne i minst én time. Klokka går øverst mens du teller.</li>
         <li>Bla til kortet og trykk +, eller åpne telleliste for å finne arten raskt. Du kan også skrive inn tallet.</li>
-        <li>Ekorn står i telleliste, siden det er med i skjemaet.</li>
         <li>Når du avslutter, får du tallene i samme rekkefølge som skjemaet på Fuglevennen.no, og alle artene du har talt får en observasjonsdag.</li>
       </ul>
       <p class="cap tl-birdlife">Hagefugltellingen arrangeres av BirdLife Norge hvert år siste helga i januar. ${helgSetning()} Tallene sendes inn på <a href="https://www.fuglevennen.no/" target="_blank" rel="noopener">Fuglevennen.no</a>.</p>
@@ -5501,7 +5500,7 @@ Tell.on(() => {
    postcode is optional and only for statistics. Turning sharing off or «Slett meg» deletes the anonymous user in
    Supabase, and with it everything shared (on delete cascade). The tables: supabase/fuglekort.sql */
 const SUPA = { url: 'https://qfustbltxgbpwsntcrpd.supabase.co', key: 'sb_publishable_tQmgTjIyvYtMLJRL3o2Vaw_o2sYYpYt' };
-const APPVERSJON = '428a504665';
+const APPVERSJON = '2a87d4db2c';
 const DK = k => brukerNokkel('fuglekort:' + k);            // everything here belongs to the person using the app
 const visArter = () => lsGet(DK('vis-arter')) !== 'nei';    // the species on my profile on the board (else the number only)
 const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
