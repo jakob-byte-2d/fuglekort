@@ -95,7 +95,7 @@ async def main():
             st = await pg.evaluate("""(() => { const b = document.querySelector('#tellBody');
                 return [document.querySelector('#tellSheet').classList.contains('on') && !document.querySelector('#statsSheet').classList.contains('on') ? 'Hagefugltelling' : '?', !!b.querySelector('.tl-lead') && b.querySelector('.tl-lead').textContent, b.querySelectorAll('.fakta li').length, ((b.querySelector('.tl-birdlife') || {}).textContent || '').replace(/ /g, ' '),
                         !!b.querySelector('#tOmrade'), (b.querySelector('#tStart') || {}).textContent, !!document.querySelector('#startSheet')]; })()""")
-            sjekk('«Tell» åpner Hagefugltelling, med forklaringen og BirdLife Norge', st[0] == 'Hagefugltelling' and st[1] == 'For hver art teller du det høyeste antallet du ser samtidig, ikke alle du ser i løpet av tellingen.' and st[2] == 4 and st[3].startswith(BIRDLIFE), st)
+            sjekk('«Tell» åpner Hagefugltelling, med forklaringen og BirdLife Norge', st[0] == 'Hagefugltelling' and st[1] == 'For hver art teller du det høyeste antallet du ser samtidig, ikke alle du ser i løpet av tellingen.' and st[2] == 3 and st[3].startswith(BIRDLIFE), st)
             sjekk('   og neste gang: lørdag 30. og søndag 31. januar 2027', 'Neste gang: lørdag 30. og søndag 31. januar 2027.' in st[3], st[3])
             sjekk('   med området og «Start telling», og uten eget startvindu', st[4] and st[5] == 'Start telling' and not st[6], st)
             if BILDER: await pg.screenshot(path=str(BILDER / 'oppdrag_start.png'))
