@@ -22,16 +22,18 @@ fuglekort/
 ├── importer_baksider.py     Henter baksidene som kan kjøpes i Frøbutikken
 ├── velg_kortstokk.py        Velger de 73 fuglene i kortstokken (data/kortstokk.json) fra regnearket i Fuglekort-builder
 ├── data/bakside.webp        Hagefugler-baksiden (standardbaksiden og app-ikonene)
-├── supabase/fuglekort.sql   Tabellene til ledertavlen og statistikken (limes inn i Supabase SQL Editor)
+├── supabase/                fuglekort.sql (alle tabellene) og endringene etter den (egne_arter, merket_skjult, profilfugl, profilsett), limes inn i Supabase SQL Editor; functions/ for varslene
+├── tests/                   Testene (Playwright og Node/PGlite); `python3 tests/alle.py` kjører alle
+├── CLAUDE.md                Det en ny Claude-tråd må vite først (regler, bygg, tester, åpne punkter)
 └── docs/                    Ferdig app – det er denne mappen GitHub Pages viser
     ├── index.html
     ├── manifest.webmanifest  Gjør at appen kan legges på hjemskjermen (PWA)
     ├── sw.js                 Gjør at appen virker uten nett etter første besøk
     ├── icons/                App-ikoner, laget av fuglen på baksiden
-    ├── cards/                Kortbildene 001–100 med KI-illustrasjoner, dyrekortene b01–b05, forklaringskortene 000a og 000b,
-    │                         bildekrediteringen for dyrekortene (b00) og bakside.webp
-    ├── cards-foto/           Kortene som har fotografi (001–062, 064 og 073), dyrekortene med fotografi og kortene Bildekreditering (000c, b00)
-    ├── cards-tegneserie/     Kortene som har tegneseriefugl (001–060 og 064) og dyrekortene i tegneseriestil (b01–b05)
+    ├── cards/                KI-kortene 001–100 (bare 001–073 er i kortstokken), dyrekortene b01–b17, forklaringskortene 000a og 000b,
+    │                         bildekrediteringen for dyrekortene (b00), baksidene og bakside.webp
+    ├── cards-foto/           Fotokortene 001–073, dyrekortene med fotografi (b01–b05) og kortene Bildekreditering (000c, b00)
+    ├── cards-tegneserie/     Illustrasjonene 001–073 og dyrekortene b01–b17
     ├── pictures/             Store, stående fuglebilder (675 × 800) til fullskjermvisningen, KI (pictures-foto/ og pictures-tegneserie/ for de andre settene)
     └── sprites/              Små miniatyrer til søk og samlingen (cards/photos, cards-foto/photos-foto og cards-tegneserie/photos-tegneserie)
 ```
@@ -57,6 +59,7 @@ Da starter den i fullskjerm med eget ikon, og kortene virker uten nett. Etter en
 **På Google Play (TWA).** Play-versjonen ligger på **https://fuglekort.no/app/** og pakkes med PWABuilder som en Trusted Web Activity med pakkenavnet `no.fuglekort.hagefugler`. Den lages fra samme `src/` som nettversjonen:
 
 ```
+python3 tests/alle.py                              # alle testene (bygger docs/ og Play-versjonen i en midlertidig mappe); --sql tar med Node-testene
 python3 build.py                                   # docs/ (nettversjonen på github.io) først
 python3 build.py --play ../fuglekort_nettside/app  # Play-versjonen
 python3 tests/play_test.py ../fuglekort_nettside   # ingen kall utenom eget nettsted og Supabase
@@ -74,7 +77,7 @@ Samme Play-versjon ligger også på **https://hagefugler.no/app/** (repoet hagef
 
 **Fontene.** Caveat (500, 600) og Familjen Grotesk (400–700) ligger i `fonts/` som woff2 (latin og latin-ext, fra Fontsource 5.3.0, altså Google Fonts-filene), med lisensen (SIL Open Font License 1.1) i `OFL-Caveat.txt` og `OFL-FamiljenGrotesk.txt`. «SETT (FØR)» i registreringsmodusen bruker Barlow Semi Condensed Bold, samme fil som Fuglekort-builder setter SETT med (versjon 1.408), bare tegnene i «SETT (FØR)» (`barlow-semi-condensed-700-sett.woff`, 4 KB, laget med `python3 -m fontTools.subset … --text="SETT (FØR)" --flavor=woff`), med lisensen i `OFL-Barlow.txt`. `build.py` legger `fonts/fonter.css` inn i siden og kopierer filene til `docs/fonts/` og Play-versjonen. Ingen av versjonene henter noe fra Google Fonts.
 
-**Personvern.** Erklæringen ligger på https://fuglekort.no/personvern/ (repoet fuglekort_nettside) og er lenket fra Innstillinger → Ledertavle og statistikk og fra delingssiden i innføringen. Den beskriver det `supabase/fuglekort.sql` lagrer; endres SQL-en, må erklæringen endres også.
+**Personvern.** Erklæringen ligger på https://hagefugler.no/personvern/ (repoet hagefugler-nettside; fuglekort.no/personvern/ sender videre dit). Nettversjonen og fuglekort.no/app lenker til fuglekort.no/personvern/, kopien på hagefugler.no/app direkte til hagefugler.no/personvern/. Den er lenket fra Innstillinger → Ledertavle og statistikk og fra delingssiden i innføringen. Den beskriver det `supabase/fuglekort.sql` lagrer; endres SQL-en, må erklæringen endres også.
 
 ## Fotografier eller illustrasjoner (og KI-illustrasjonene)
 
@@ -88,8 +91,8 @@ er som før, også i fullskjerm. Kortnummeret nederst på kortene er bare «001�
 nummeret fra bildet eller fra `kortnr`.
 
 - **Fotografier:** Importen kopierer bare kortene som faktisk har fotografi til `docs/cards-foto/`; de andre er like KI-kortene og gjenbrukes. I `data/cards.json` har disse kortene `bildeFoto`, `fotograf` og `lisens`, og `hjelpFoto` er forklaringskortene med Bildekreditering.
-- **Fotografier:** 64 fuglekort (001–062, 064 og 073) og alle fem dyrekortene har fotografi.
-- **Tegneseriefugler:** 61 fuglekort (001–060 og 064) har tegneseriebilde. Importen kopierer `tegneserie.kortbilde` til `docs/cards-tegneserie/NNN.webp` (mappen tømmes først), og kortene får `bildeTegneserie` i `cards.json`; `data.tegneserie` er `true` når settet finnes. Miniatyrene `sprites/cards-tegneserie.webp` og `sprites/photos-tegneserie.webp` er KI-miniatyrene med tegneseriekortene byttet inn (`tegneserie.bilde` til søket). Kort uten tegneseriebilde viser KI-kortet. Forklaringskortene er de samme som i KI-valget, uten Bildekreditering, og det står ingen fotograf på kortene.
+- **Fotografier:** alle de 73 fuglekortene og dyrekortene b01–b05 har fotografi (b06–b17 har ikke).
+- **Tegneseriefugler (Illustrasjoner):** alle de 73 fuglekortene og alle 17 dyrekortene har tegneseriebilde. Importen kopierer `tegneserie.kortbilde` til `docs/cards-tegneserie/NNN.webp` (mappen tømmes først), og kortene får `bildeTegneserie` i `cards.json`; `data.tegneserie` er `true` når settet finnes. Miniatyrene `sprites/cards-tegneserie.webp` og `sprites/photos-tegneserie.webp` er KI-miniatyrene med tegneseriekortene byttet inn (`tegneserie.bilde` til søket). Kort uten tegneseriebilde viser KI-kortet. Forklaringskortene er de samme som i KI-valget, uten Bildekreditering, og det står ingen fotograf på kortene.
 - **Dyrekortene i tegneseriestil** (b01 ekorn … b05 rødrev) lages her, ikke i Fuglekort-builder (den har de samme tegneseriebildene i `bilder_tegneserie/`, men bruker dem bare i utskriften): tegneseriebildene ligger i `kilder/bonus_tegneserie/` (b01_ekorn.jpg …, stående 533 × 631 som bildefeltet på kortet). `python3 lag_bonus_tegneserie.py sti/til/Fuglekort-builder` bygger kortene med kortmalen og teksten fra Fuglekort-builder i en midlertidig kopi (Fuglekort-builder endres ikke) og legger dem i `kilder/bonus_tegneserie/kort/` og de stående bildene (675 × 800) i `kilder/bonus_tegneserie/bilder/`. Importen tar dem med i `docs/cards-tegneserie/`, gir bonuskortene `bildeTegneserie` og bytter dem inn i tegneserieminiatyrene. Får Fuglekort-builder egne bonuskort i tegneseriestil i `kort.json`, brukes de i stedet. Kjør skriptet på nytt hvis teksten på bonuskortene endres i Fuglekort-builder.
 - **Fullskjerm:** Trykk på bildefeltet på forsiden av et kort (den gule rammen), så kommer bildet opp i fullskjerm i samme stående format som på kortet, med knappene **Foto · Illustrasjon** (på dyrekortene **KI · Foto · Illustrasjon**, som før). Knappene og sveip til sidene viser de andre bildene av fuglen; bildene ligger side om side og glir inn i full styrke, ingenting toner over (rekkefølgen er som knappene, sett fuglen mangler hoppes over, og piltastene gjør det samme). Det endrer ikke kortet: bildene på kortene velges bare i Innstillinger, og under knappene står det hva kortene viser, med lenken «Endre i Innstillinger». Mangler fuglen et bilde i et sett, er knappen grå, og det står hva som mangler. Med Foto står fotografen nederst i bildet. Trykk på bildet (eller utenfor, eller Esc) for å gå tilbake til kortet. Tidligere versjoner hadde eget bildevalg per kort (`hagefugler:bildekort`); det slettes når appen åpnes, og alle kortene følger Innstillinger.
 - **Store bilder:** Fullskjermvisningen bruker de stående fuglebildene (675 × 800, samme format og utsnitt som bildet på kortet) som Fuglekort-builder lager til appen (`bilder/`, `bilder_foto/`, `bilder_tegneserie/` og bonuskortenes), lagret på nytt som WebP (kvalitet 80) i `docs/pictures/`, `docs/pictures-foto/` og `docs/pictures-tegneserie/`, ett per kort og sett (til sammen rundt 14 MB). `data.storeBilder` er `true` når de finnes. De lastes ned sammen med appen, så de virker uten nett. Uten dem viser fullskjermen bildefeltet klippet fra kortbildet.
@@ -132,7 +135,7 @@ I appen heter de dyrekort, og ordet «bonus» står ingen steder (bortsett fra p
 - Kortet stokkes inn blant fuglekortene med like mange stjerner, et sted mellom to av dem. Plassen er fast (regnes ut fra artsnavnet), så den er lik hver gang og på alle enheter. Ekorn (★★) havner blant kortene 018–032, rådyr (★★★) blant 033–048, og hare, elg og rødrev (★★★★) blant 049–068.
 - Dyrekortene følger samme stige som fuglene (bronse, sølv, gull og holo) fra første registrering; et kjøpt kort som ikke er sett, har vanlig kant. Overskriften viser «Dyrekort» uten nummer, og samlingen viser «Dyr» på dem som ikke er sett. Fargestripa ved navnet er den fra Fuglekort-builder.
 - Angres kjøpet (innen to minutter), forsvinner kortet igjen og avsløres på nytt hvis det kjøpes igjen.
-- Dyrekortene får observasjonsdager, frø og glinskant som fuglene, men teller ikke med i fuglelista: ringen, «av 100 fugler sett», sjeldenhetsstolpene og merkene gjelder bare fuglene.
+- Dyrekortene får observasjonsdager, frø og glinskant som fuglene, men teller ikke med i fuglelista: ringen, «av 73 fugler sett», sjeldenhetsstolpene og merkene gjelder bare fuglene.
 - De har KI-illustrasjoner og fotografier som fuglene (og KI-illustrasjonen kan fortsatt vises i fullskjerm på dyrekortene): KI-kortene i `docs/cards/`, kortene med fotografi i `docs/cards-foto/` (med `bildeFoto`, `fotograf` og `lisens` i `cards.json`). Med fotografier står fotografen og lisensen også nederst på baksiden av kortet.
 - (Fram til oktober 2026 var de bonuskort man fikk ved 5, 10, 20, 40 og 60 registreringer, og hvert av dem ga 10 000 frø.)
 
