@@ -1,6 +1,6 @@
-"""fuglekort.no: the front page (the 3D box and the five cards) and the privacy page, on a phone and a PC. No calls to
-other sites, no missing files, no script errors, no sideways scrolling; the links to the app, the privacy page and
-assetlinks.json. Screenshots in the scratch folder given as the second argument (optional).
+"""fuglekort.no: the front page (the overview of the decks: Hagefugler links to hagefugler.no, the others «kommer») on a
+phone and a PC. No calls to other sites, no missing files, no script errors, no sideways scrolling; the links to Google
+Play, the privacy page (moved to hagefugler.no) and contact; the Play app on /app/ and assetlinks.json. Screenshots in the scratch folder given as the second argument (optional).
 
     python3 tests/nettside_test.py ../fuglekort_nettside [MAPPE_FOR_SKJERMBILDER]
 """
@@ -39,18 +39,20 @@ async def main():
             for bredde in (390, 1280):
                 print(f'=== forsiden, {bredde} px')
                 ctx, pg, kall, mangler, js = await side(b, f'http://{EGEN}/', bredde, 'forside')
-                sjekk('fem kort i galleriet', await pg.evaluate("document.querySelectorAll('#card-rail .card-tile img').length") == 5)
-                await pg.click('[data-edition="illustrations"]'); await pg.wait_for_timeout(500)
-                sjekk('illustrasjonene', 'illustrations' in await pg.evaluate("document.querySelector('#card-rail img').src"))
-                await pg.click('#explore'); await pg.wait_for_timeout(2600)
-                sjekk('esken åpnes', await pg.evaluate("document.querySelector('fuglekort-box').opened === true"))
-                await pg.click('#card-rail .card-tile'); await pg.wait_for_timeout(500)
-                sjekk('kortvisningen', await pg.evaluate("document.querySelector('#viewer').open && document.querySelector('#large-card').complete"))
+                stokker = json.loads((NETTSIDE / 'kortstokker.json').read_text(encoding='utf-8'))
+                rail = await pg.evaluate("[...document.querySelectorAll('#rail .deck')].map(d => [d.tagName, d.classList.contains('ute') ? 'ute' : 'kommer', d.querySelector('h3').textContent, d.getAttribute('href')])")
+                sjekk(f'alle {len(stokker)} kortstokkene, Hagefugler først med lenke til hagefugler.no', len(rail) == len(stokker)
+                      and rail[0] == ['A', 'ute', 'Hagefugler', 'https://hagefugler.no/'] and all(r[:2] == ['BUTTON', 'kommer'] for r in rail[1:]), rail)
+                await pg.click('#rail .deck.kommer'); await pg.wait_for_timeout(500)
+                sjekk('en kortstokk som kommer, åpner dialogen', await pg.evaluate("document.querySelector('#deck').open && document.querySelector('#deck-name').textContent") == rail[1][2])
                 await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
                 sjekk('ingen sidelengs rulling', await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), await pg.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
                 lenker = await pg.evaluate("[...document.querySelectorAll('a')].map(a => a.getAttribute('href'))")
-                sjekk('lenker til appen, personvern og kontakt', '/app/' in lenker and '/personvern/' in lenker and 'mailto:post.fuglekort@gmail.com' in lenker, lenker)
-                sjekk('ingen lenke til Merlin', not any('merlin' in (l or '') for l in lenker))
+                sjekk('lenker til Google Play, personvernet på hagefugler.no og kontakt',
+                      'https://play.google.com/store/apps/details?id=no.fuglekort.hagefugler' in lenker and 'https://hagefugler.no/personvern/' in lenker
+                      and 'mailto:post.fuglekort@gmail.com' in lenker, lenker)
+                t = await pg.evaluate("document.body.innerText")
+                sjekk('ingen hjemmeadresse', 'Maurstien' not in t and 'Korsvoll' not in t)
                 if BILDER:
                     await pg.evaluate("scrollTo(0, 0)"); await pg.screenshot(path=str(BILDER / f'forside_{bredde}.png'), full_page=True)
                 verter = sorted({urlparse(k).netloc for k in kall}); print('    verter', verter)
@@ -58,17 +60,13 @@ async def main():
                 sjekk('ingen manglende filer', not mangler, mangler[:5])
                 sjekk('ingen skriptfeil', not js, js)
                 await ctx.close()
-                print(f'=== personvern, {bredde} px')
-                ctx, pg, kall, mangler, js = await side(b, f'http://{EGEN}/personvern/', bredde, 'personvern')
-                t = await pg.evaluate("document.body.innerText")
-                sjekk('innholdet', all(x in t for x in ('Jakob Myking', 'post.fuglekort@gmail.com', 'Irland', '13 år', 'Datatilsynet', 'Slik sletter du')) and 'FYLL' not in t and '[' not in t)
-                sjekk('ingen hjemmeadresse', 'Maurstien' not in t and 'Korsvoll' not in t)
-                sjekk('#slett finnes', await pg.evaluate("!!document.getElementById('slett')"))
-                sjekk('ingen sidelengs rulling', await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
-                if BILDER: await pg.screenshot(path=str(BILDER / f'personvern_{bredde}.png'), full_page=True)
-                sjekk('ingen kall til andre nettsteder', sorted({urlparse(k).netloc for k in kall}) == [EGEN])
-                sjekk('ingen manglende filer', not mangler, mangler[:5])
-                await ctx.close()
+            print('=== personvern og appen')
+            pv = (NETTSIDE / 'personvern' / 'index.html').read_text(encoding='utf-8')
+            sjekk('personvern/ sender videre til hagefugler.no/personvern/', 'url=https://hagefugler.no/personvern/' in pv and 'location.replace("https://hagefugler.no/personvern/"' in pv)
+            ctx = await b.new_context(); pg = await ctx.new_page()
+            svar = await pg.goto(f'http://{EGEN}/app/', wait_until='domcontentloaded')
+            sjekk('appen (Play-versjonen) ligger på /app/', svar.status == 200 and "APPVERSJON = 'play-" in await svar.text())
+            await ctx.close()
             r = await (await b.new_context()).new_page()
             svar = await r.goto(f'http://{EGEN}/.well-known/assetlinks.json')
             a = json.loads(await svar.text())
