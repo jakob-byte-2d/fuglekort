@@ -70,13 +70,20 @@ def ikon(bakside, storrelse, maskable=False):
     return kvadrat.resize((storrelse, storrelse), Image.LANCZOS)
 
 
+def lisens_tekst(lisens):
+    """Lisensen slik appen viser den. Bilder fotografen selv har sendt, med skriftlig tillatelse, har lisensen
+    «Med tillatelse» i kort.json (og ingen bildelenke eller artsside): appen viser «Med tillatelse fra fotografen»."""
+    lisens = (lisens or "").strip()
+    return "Med tillatelse fra fotografen" if lisens.lower().startswith("med tillatelse") else lisens
+
+
 def foto_felt(k, kid=None):
     """Kortbildet med fotografi og hvem som tok det, for kort som har fotografi (kid: «001», «b01» …)."""
     fs = k.get("fotosett") or {}
     if not fs.get("foto"):
         return {}
     return {"bildeFoto": f"cards-foto/{kid or format(k['nr'], '03d')}.webp",
-            "fotograf": fs["foto"]["fotograf"], "lisens": fs["foto"]["lisens"]}
+            "fotograf": fs["foto"]["fotograf"], "lisens": lisens_tekst(fs["foto"]["lisens"])}
 
 
 def tegneserie_felt(k):
@@ -210,7 +217,7 @@ def main(app):
         **foto_felt(k, k["nr_tekst"]),
         **({"bildeTegneserie": f"cards-tegneserie/{k['nr_tekst']}.webp"} if tegneserie and bonus_tegneserie(app, k) else {}),
         # eldre kort.json uten fotosett: kortet selv var fotografiet
-        **({"fotograf": k["foto"]["fotograf"], "lisens": k["foto"]["lisens"]} if k.get("foto") else {}),
+        **({"fotograf": k["foto"]["fotograf"], "lisens": lisens_tekst(k["foto"]["lisens"])} if k.get("foto") else {}),
     } for k in bonus_inn]
     hjelp += hjelp_bonus
     hjelp_foto += hjelp_bonus + hjelp_bonus_foto
