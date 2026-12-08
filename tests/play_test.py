@@ -12,6 +12,8 @@ from playwright.async_api import async_playwright
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
 NETTSIDE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROT.parent / 'fuglekort_nettside').resolve()
+# the copy on hagefugler.no links to its own privacy page (see the README in hagefugler-nettside)
+PERSONVERN = 'https://hagefugler.no/personvern/' if (NETTSIDE / 'CNAME').is_file() and (NETTSIDE / 'CNAME').read_text().strip() == 'hagefugler.no' else 'https://fuglekort.no/personvern/'
 SUPA = 'qfustbltxgbpwsntcrpd.supabase.co'
 FEIL = []
 
@@ -84,8 +86,8 @@ async def kjor(b, navn, url, egen, play):
     await trykk('[data-tavlehvem="fav"]'); await trykk('[data-tavlehvem="alle"]')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
     await trykk('#openMeny', 200); await trykk('#openSettings')
-    for sett in ('tegneserie', 'ki', 'foto'): await trykk(f'[data-bilder="{sett}"]', 500)
-    sjekk('lenken til personvernerklæringen', await pg.get_attribute('#delingSek a[href*="personvern"]', 'href') == 'https://fuglekort.no/personvern/')
+    for sett in ('tegneserie', 'foto'): await trykk(f'[data-bilder="{sett}"]', 500)
+    sjekk('lenken til personvernerklæringen', await pg.get_attribute('#delingSek a[href*="personvern"]', 'href') == (PERSONVERN if play else 'https://fuglekort.no/personvern/'))
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300); await pg.evaluate(lukk)
     r = await pg.evaluate("(() => { const r = document.querySelector('.card.is-top .front').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
     await pg.touchscreen.tap(r[0] + r[2] * .5, r[1] + r[3] * .35); await pg.wait_for_timeout(700)
