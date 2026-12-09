@@ -1004,6 +1004,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .profil-pb{display:block}
 .profil-pb>.ph{display:block;width:56px;height:56px;border-radius:50%;box-shadow:0 0 0 2px var(--gold)}
 .profil-antall{margin:6px 0 14px;font-size:17px;font-weight:700;color:var(--gold-ink)}
+.profil-livsliste{margin:-8px 0 14px;font-size:14px;color:var(--muted)}
+.profil-for{margin:18px 0 8px;font-size:15px}
 .art-tilbake{margin:12px 0 0 -6px}
 .art-hode{display:flex;align-items:center;gap:14px;margin-top:8px}
 .art-hode .ph{width:64px;height:64px;border-radius:16px;flex-shrink:0}
@@ -1435,7 +1437,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
   </div>
   <div class="s-sec" id="delingSek"><h3>Ledertavle og statistikk</h3>
     <button class="bryter" id="delBtn" role="switch" aria-checked="false"><span><b>Del med ledertavlen og statistikken</b><small>Du vises på ledertavlen, som er åpen, med brukernavnet ditt, frø, arter, observasjonsdager og tittel. Andre kan se hvilke fugler du har registrert (uten datoer) og legge deg til som favoritt, og i grupper du er med i, ser medlemmene det samme. Observasjonene, tellingene og kjøpene sendes til en felles database for statistikk over hagefuglene, uten navn og e-post, men knyttet til en tilfeldig ID.</small></span><i aria-hidden="true"></i></button>
-    <button class="bryter" id="visArterBtn" role="switch" aria-checked="true"><span><b>Vis artslista mi</b><small>Andre ser hvilke fugler du har registrert når de trykker på navnet ditt på tavla. Ingen datoer. Slått av ser de bare antallet.</small></span><i aria-hidden="true"></i></button>
+    <button class="bryter" id="visArterBtn" role="switch" aria-checked="true"><span><b>Vis artslista mi</b><small>Andre ser hvilke fugler du har registrert, og livslisten din, når de trykker på navnet ditt på tavla. Ingen datoer eller årstall. Slått av ser de bare antallene.</small></span><i aria-hidden="true"></i></button>
     <label class="felt" for="postnrFelt">Postnummer <small>valgfritt, bare til statistikk, vises ikke på tavlen</small></label>
     <input class="felt-inp" id="postnrFelt" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="f.eks. 0870">
     <p class="valg-merk" id="delStatus" role="status"></p>
@@ -1946,7 +1948,8 @@ Vist.loadLocal();
 
 /* ================= Livslisten: arter sett før appen =================
    A life list beside the observation days: per bird { svar: 'for', aar } (seen before the app; the year if it is
-   remembered). Only on this device, never shared, and nothing here gives seeds, titles, badges, tasks, borders or a
+   remembered). With sharing on, the species (never the year) are copied to Supabase (the table forsett, from 9 Dec
+   2026) and shown on the profile on the board. Nothing here gives seeds, titles, badges, tasks, borders or a
    place on the board: they all follow the observation days in Store. Entered in the walk-through (forModus) or in
    the list (forListe). An old answer { svar: 'ny' } (from a question that is gone) is dropped */
 const AAR_NA = new Date().getFullYear(), AAR_FRA = 1950;
@@ -1963,7 +1966,7 @@ const ForSett = Object.assign(samling({
   /* one bird: 'for' (with the year), or null to take it off the list */
   sett(k, svar, aar = null) {
     if (svar === 'for') this.data[k] = { svar, aar: gyldigAar(aar), ts: Date.now() }; else delete this.data[k];
-    this.saveLocal(); this.emit();
+    this.saveLocal(); this.emit(); this.push(k);
   },
   /* several at once (a pasted list): seen before, with the earliest year given; an earlier year is kept */
   leggTil(liste) {
@@ -1972,6 +1975,7 @@ const ForSett = Object.assign(samling({
       const v = this.data[key], a = gyldigAar(aar);
       if (v && v.svar === 'for' && (!a || (v.aar && v.aar <= a))) return;
       this.data[key] = { svar: 'for', aar: v && v.svar === 'for' && v.aar && (!a || v.aar < a) ? v.aar : a, ts: Date.now() }; n++;
+      if (!v) this.push(key);                                    // a new species (only the species is shared, not the year)
     });
     if (n) { this.saveLocal(); this.emit(); }
     return n;
@@ -5526,7 +5530,9 @@ async function supaSom(sti, opts = {}, lag = true) {
 
 /* ---- the copy of the sightings, counts and purchases: a queue of changed ids on the device ---- */
 const SPEIL = [];
-function lagSpeil(s, tabell, konflikt, tilRad) {
+/* valgfri: a table that may not be made yet in Supabase (forsett.sql): without it, nothing is sent and the queue is
+   kept; tried again after 6 hours. The first time it is sent, everything on the device goes (the list was made before) */
+function lagSpeil(s, tabell, konflikt, tilRad, valgfri = false) {
   const uk = () => DK('usendt:' + tabell), felt = konflikt.split(',')[1];
   const sp = {
     tabell,
@@ -5537,6 +5543,8 @@ function lagSpeil(s, tabell, konflikt, tilRad) {
     tom() { lsDel(uk()); },
     koble() { planleggSending(1500); },
     async send(okt) {
+      if (valgfri && kolonneMangler(tabell)) return;
+      if (valgfri && lsGet(DK('startet:' + tabell)) !== okt.uid) { sp.alt(); lsSet(DK('startet:' + tabell), okt.uid); }
       const ids = [...sp.usendt()]; if (!ids.length) return;
       const rad = id => (s.data[id] ? JSON.stringify(tilRad(id, s.data[id])) : null);
       const sendt = Object.fromEntries(ids.map(id => [id, rad(id)]));
@@ -5544,11 +5552,13 @@ function lagSpeil(s, tabell, konflikt, tilRad) {
       const ned = ids.filter(id => !sendt[id]);
       for (let i = 0; i < opp.length; i += 200) {
         const { r } = await supaSom(`/rest/v1/${tabell}?on_conflict=${konflikt}`, { metode: 'POST', data: opp.slice(i, i + 200), hoder: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+        if (valgfri && r && r.status === 404) { lsSet(DK('uten-' + tabell), String(Date.now())); return; }   // the table is not made yet
         if (!r || !r.ok) throw new Error(`${tabell} ${r && r.status}`);
       }
       for (let i = 0; i < ned.length; i += 100) {
         const del = ned.slice(i, i + 100).map(encodeURIComponent).join(',');
         const { r } = await supaSom(`/rest/v1/${tabell}?user_id=eq.${okt.uid}&${felt}=in.(${del})`, { metode: 'DELETE' });
+        if (valgfri && r && r.status === 404) { lsSet(DK('uten-' + tabell), String(Date.now())); return; }
         if (!r || !r.ok) throw new Error(`${tabell} ${r && r.status}`);
       }
       // sent: what changed again in the meantime stays in the queue
@@ -5561,6 +5571,7 @@ const isoTid = ms => new Date(ms).toISOString();
 lagSpeil(Store, 'sett', 'user_id,art', (id, v) => ({ art: id, dager: v.dager }));
 lagSpeil(Tell, 'tellinger', 'user_id,id', (id, v) => ({ id, start: isoTid(v.start), slutt: v.slutt ? isoTid(v.slutt) : null, omrade: v.omrade || null, arter: v.arter, egne: v.egne || {} }));
 lagSpeil(Kjop, 'kjop', 'user_id,id', (id, v) => ({ id, pris: v.pris, dato: v.dato, faktor: v.faktor || null, kort: v.kort || null }));
+lagSpeil(ForSett, 'forsett', 'user_id,art', id => ({ art: id }), true);      // the life list: the species only, never the year
 
 /* ---- the username: free text with rules, or a suggestion made of a word, a bird and a number («Rask Kjøttmeis 42»).
    Stored as { navn, forslag }; forslag: an untouched suggestion, which may get another number by itself if it is
@@ -5997,17 +6008,24 @@ function lukkProfil() {
 function profilHtml() {
   const p = profilVis, skjult = !p.meg && skjulte()[p.uid] != null, g = gruppeAv(tavleHvem());
   const navn = p.meg ? (navnStengt() ? 'Fuglevenn' : mittNavn()) : skjult ? 'Skjult navn' : visNavn(p.x);
-  let liste = null, antall = null, merk = '';
+  // liste: registered in the app; forListe: the life list, seen before the app and not registered yet (forsett)
+  let liste = null, antall = null, forListe = null, forAnt = 0, merk = '';
   if (p.meg) {
     liste = BIRDS.filter(c => Store.has(c.key)); antall = liste.length;
-    if (!visArter()) merk = 'Andre ser bare antallet. Det kan du endre under Innstillinger.';
+    forListe = BIRDS.filter(c => bareFor(c.key)); forAnt = forListe.length;
+    if (!visArter()) merk = 'Andre ser bare antallene. Det kan du endre under Innstillinger.';
   } else if (p.d) {
     const vis = p.d.vis !== false && Array.isArray(p.d.arter);
     liste = vis ? p.d.arter.filter(erKort).map(k => CARDS[BY_KEY[k]]) : null;
     antall = vis ? liste.length : Math.max(0, +p.d.antall || 0);
+    const iApp = new Set(vis ? p.d.arter : []);
+    forListe = vis && Array.isArray(p.d.for) ? p.d.for.filter(k => erKort(k) && !iApp.has(k)).map(k => CARDS[BY_KEY[k]]) : null;
+    forAnt = forListe ? forListe.length : Math.max(0, +p.d.antall_for || 0);
     if (!vis) merk = 'Artslista er skjult.';
   }
   if (liste) liste.sort((a, b) => kol.compare(a.navn, b.navn));
+  if (forListe) forListe.sort((a, b) => kol.compare(a.navn, b.navn));
+  const chips = l => `<div class="naa profil-arter">${l.map(c => { const i = BY_KEY[c.key]; return `<button data-i="${i}">${miniatyr(c, i)}${esc(c.navn)}</button>`; }).join('')}</div>`;
   const status = p.status === 'borte' ? 'Brukeren er ikke lenger på tavla.' : antall == null ? (p.status === 'feil' ? 'Lista hentes når du har nett.' : 'Henter …')
     : p.status === 'feil' ? 'Uten nett – viser lista fra sist.' : '';
   const kilde = p.d && 'profilfugl' in p.d ? p.d : p.x || {};
@@ -6015,8 +6033,10 @@ function profilHtml() {
   return `<button class="textbtn art-tilbake" data-profillukk>‹ Tilbake til tavla</button>
     <div class="profil-topp">${pb ? `<span class="profil-pb" role="img" aria-label="Profilbilde: ${esc(CARDS[BY_KEY[pb.fugl]].navn)}">${pbInnhold(pb)}</span>` : ''}<h3 class="profil-navn" id="profilNavn" tabindex="-1">${esc(navn)}</h3></div>
     ${antall != null && p.status !== 'borte' ? `<p class="profil-antall">${flertall(antall, 'fugl', 'fugler')} observert i hagen</p>` : ''}
+    ${antall != null && forAnt && p.status !== 'borte' ? `<p class="profil-livsliste">Livslisten: ${flertall(antall + forAnt, 'art', 'arter')} (${antall} i appen og ${forAnt} sett før)</p>` : ''}
     ${status ? `<p class="cap" role="status">${status}</p>` : ''}${merk ? `<p class="cap">${merk}</p>` : ''}
-    ${liste && liste.length && p.status !== 'borte' ? `<div class="naa profil-arter">${liste.map(c => { const i = BY_KEY[c.key]; return `<button data-i="${i}">${miniatyr(c, i)}${esc(c.navn)}</button>`; }).join('')}</div>` : ''}
+    ${liste && liste.length && p.status !== 'borte' ? chips(liste) : ''}
+    ${forListe && forListe.length && p.status !== 'borte' ? `<h4 class="profil-for">Sett før appen</h4>${chips(forListe)}` : ''}
     ${p.meg ? '' : `<div class="profil-knapper"><button class="btn" data-profil-fav aria-pressed="${erFavoritt(p.uid)}">${erFavoritt(p.uid) ? '★ Favoritt' : '☆ Legg til i favoritter'}</button>${skjult ? '<button class="btn" data-profil-visnavn>Vis navnet igjen</button>' : '<button class="btn" data-profil-rapporter>Rapporter navnet</button>'}${g && g.eier ? `<button class="textbtn" data-profil-fjern>Fjern fra «${esc(g.navn)}»</button>` : ''}</div>`}`;
 }
 function rapporterSporsmal(uid, navn) {
