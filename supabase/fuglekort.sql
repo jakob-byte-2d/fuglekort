@@ -7,6 +7,7 @@
 --   sett         observasjonsdagene, én rad per art        bare eieren
 --   tellinger    hagefugltellingene (og egne arter)         bare eieren
 --   kjop         kjøp i Frøbutikken                        bare eieren
+--   forsett      livslisten: arter sett før appen (uten år) bare eieren; artene vises på profilen (profil_arter)
 --   rapporter    navn andre har rapportert                 alle kan rapportere, bare du kan lese
 --   stengte_ord  ord som ikke kan stå i et brukernavn      bare du (Table Editor)
 --   stengte_navn navn som er sperret                       bare du (Table Editor)
@@ -18,7 +19,7 @@
 --   gruppemedlem hvem som er med i hvilken gruppe          bare via funksjonene under
 --   varsel_abonnement  telefonene som vil ha varsler (push)   bare via funksjonene (se «Varsler»)
 --   varsel_ko    varslene som skal sendes, og som er sendt   bare du
--- Profilen på tavla (profil_arter): fugleartene en bruker har registrert, for andre på tavla (kan skjules med vis_arter).
+-- Profilen på tavla (profil_arter): fugleartene en bruker har registrert og livslisten, for andre på tavla (kan skjules med vis_arter).
 -- Grupper og favoritter (gruppetavle, favoritt_tavle): egne små tavler med bare medlemmene, eller favorittene og deg.
 -- Du som eier prosjektet, ser alt i SQL Editor (der gjelder ikke RLS), f.eks. via visningen observasjoner.
 -- «Slett meg» sletter den anonyme brukeren, og alle radene forsvinner med den (on delete cascade).
@@ -102,11 +103,19 @@ create table if not exists public.kjop (
   primary key (user_id, id)
 );
 
+-- ---------- forsett (livslisten: arter sett før appen, uten årstall; 9. desember 2026) ----------
+create table if not exists public.forsett (
+  user_id   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  art       text not null check (art ~ '^[a-z]+(-[a-z]+){1,3}$' and length(art) <= 50),   -- f.eks. parus-major
+  oppdatert timestamptz not null default now(),
+  primary key (user_id, art)
+);
+
 -- ---------- tidspunkt, RLS og tilgang ----------
 do $$
 declare t text;
 begin
-  foreach t in array array['ledertavle', 'profil', 'sett', 'tellinger', 'kjop'] loop
+  foreach t in array array['ledertavle', 'profil', 'sett', 'tellinger', 'kjop', 'forsett'] loop
     execute format('drop trigger if exists %1$s_oppdatert on public.%1$I', t);
     execute format('create trigger %1$s_oppdatert before insert or update on public.%1$I for each row execute function public.sett_oppdatert()', t);
     execute format('alter table public.%I enable row level security', t);
@@ -535,22 +544,27 @@ drop trigger if exists sett_arter_dag on public.sett;
 create trigger sett_arter_dag after insert or update of dager on public.sett for each row execute function public.sjekk_arter_dag();
 revoke execute on function public.sjekk_arter_dag() from public, anon, authenticated;
 
--- ---------- Profilen på tavla: fugleartene en bruker har registrert ----------
--- Trykker man på et navn på tavla, viser appen «42 fugler observert i hagen» og fuglene: artene fra tabellen sett, uten
--- datoer og antall dager, uten dyrekort (dyrearter) og uten «sett før appen» (som bare ligger på telefonen). Bare for
--- brukere på tavla. Den som har slått av «Vis artslista mi» i appen (vis_arter = false), viser bare antallet; en selv
--- ser alltid sin egen liste.
+-- ---------- Profilen på tavla: fugleartene en bruker har registrert, og livslisten ----------
+-- Trykker man på et navn på tavla, viser appen «Livslisten: 64 arter (52 i appen og 12 sett før)» og fuglene: artene
+-- fra tabellen sett, uten datoer og antall dager, og «Sett før appen» fra tabellen forsett (uten årstall; bare de som
+-- ikke er registrert i appen ennå). Uten dyrekort (dyrearter). Bare for brukere på tavla. Den som har slått av «Vis
+-- artslista mi» i appen (vis_arter = false), viser bare antallene; en selv ser alltid sin egen liste.
 create or replace function public.profil_arter(uid uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare l public.ledertavle; arter jsonb; vis boolean;
+declare l public.ledertavle; arter jsonb; forsett jsonb; vis boolean;
 begin
   select * into l from public.ledertavle where user_id = uid;
   if not found then return null; end if;
   select coalesce(jsonb_agg(st.art order by st.art), '[]'::jsonb) into arter
   from public.sett st where st.user_id = uid and not exists (select 1 from public.dyrearter da where da.art = st.art);
+  -- livslisten: sett før appen, men ikke registrert i appen ennå
+  select coalesce(jsonb_agg(fs.art order by fs.art), '[]'::jsonb) into forsett
+  from public.forsett fs where fs.user_id = uid and not exists (select 1 from public.dyrearter da where da.art = fs.art)
+    and not exists (select 1 from public.sett st where st.user_id = uid and st.art = fs.art);
   vis := l.vis_arter or uid = (select auth.uid());
   return jsonb_build_object('user_id', uid, 'navn', l.navn, 'antall', jsonb_array_length(arter), 'vis', vis,
-                            'arter', case when vis then arter end, 'profilfugl', l.profilfugl, 'profilsett', l.profilsett);
+                            'arter', case when vis then arter end, 'antall_for', jsonb_array_length(forsett),
+                            'for', case when vis then forsett end, 'profilfugl', l.profilfugl, 'profilsett', l.profilsett);
 end $$;
 grant execute on function public.profil_arter(uuid) to anon, authenticated;
 

@@ -43,8 +43,8 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
 - `src/app.html`: hele appen, i én funksjon (ingen globale variabler; testene går gjennom DOM-en).
   `src/sw.template.js`: service workeren. Hurtigbufferen får navn etter innholdet, så nye filer gir ny versjon av seg selv.
 - `data/cards.json` (fra importen), `data/kortstokk.json` (de 73 fuglene, `velg_kortstokk.py`).
-- `supabase/`: SQL-en og `functions/` (varslene). Appen speiler `sett`, `tellinger` og `kjop` til Supabase.
-  Livslisten («sett før appen», `ForSett`) er bare på telefonen.
+- `supabase/`: SQL-en og `functions/` (varslene). Appen speiler `sett`, `tellinger`, `kjop` og livslisten
+  (`ForSett` → `forsett`, bare arten, ikke året; fra 9. desember 2026) til Supabase. Profilen på tavla viser livslisten.
 - `tests/`: `python3 tests/alle.py` kjører alle (bygger `docs/` og Play-versjonen i en midlertidig mappe);
   `--sql` tar med Node/PGlite-testene. Alle var grønne 8. desember 2026.
 - **Nye kort fra Fuglekort-builder:** `python3 importer_fuglekort.py <Fuglekort-builder/ut/app>`. Artefakten «app» fra
@@ -69,7 +69,4 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
 
 ## Åpne punkter (desember 2026)
 
-- **Livslisten i profilen på tavla** (utsatt 1. desember). Planen: ny tabell `forsett` (bruker, art; ingen årstall),
-  `profil_arter` returnerer også `for` når brukeren viser artslista, appen speiler `ForSett`, og profilvisningen får
-  «Livslisten: M arter (N i appen og K sett før)» og en egen seksjon «Sett før appen». Personvernet og Play-skjemaet
-  må oppdateres.
+- Ingen akkurat nå.
