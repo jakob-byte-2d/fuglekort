@@ -9,15 +9,17 @@ der STI/TIL/app er mappen `ut/app` fra `python bygg.py` i Fuglekort-builder, ell
 (og kort_tegneserie/ og bilder_tegneserie/ når Fuglekort-builder har tegneseriesettet).
 
 Skriptet
-  1. kopierer kortbildene (001–NNN), bonuskortene (b01–b17, andre dyr: dyrekortene i appen), de to forklaringskortene (000a, 000b)
-     og baksiden (data/bakside.webp, Hagefugler-baksiden, når den finnes) til docs/cards/, og kortene med fotografi (også bonuskortene og bildekrediteringen deres, b00)
-     til docs/cards-foto/, og kortene med tegneseriebilde til docs/cards-tegneserie/ (bonuskortene i
-     tegneseriestil fra kort.json, eller fra kilder/bonus_tegneserie/ (lag_bonus_tegneserie.py) når kort.json ikke har dem)
+  1. kopierer de to forklaringskortene (000a, 000b) og baksiden (data/bakside.webp, Hagefugler-baksiden, når den finnes)
+     til docs/cards/, kortene med fotografi (fuglekortene 001–NNN, bonuskortene b01–b17, andre dyr: dyrekortene i appen,
+     og bildekrediteringen deres, b00) til docs/cards-foto/, og kortene med tegneseriebilde til docs/cards-tegneserie/
+     (bonuskortene i tegneseriestil fra kort.json, eller fra kilder/bonus_tegneserie/ (lag_bonus_tegneserie.py) når
+     kort.json ikke har dem). KI-kortene (kort/ og bilder/) tas ikke med i appen (fra 9. desember 2026); de brukes bare
+     til å finne SETT-ruta.
   2. finner SETT-ruta og datolinja på kortene, så avkrysningen havner riktig
   3. lager data/cards.json (navn, sjeldenhet og korttekst til søket)
   4. lager miniatyrene i docs/sprites/ og app-ikonene i docs/icons/ (fra baksiden)
-  5. lagrer de store, stående fuglebildene (675 × 800) til fullskjermvisningen i docs/pictures/, docs/pictures-foto/
-     og docs/pictures-tegneserie/
+  5. lagrer de store, stående fuglebildene (675 × 800) til fullskjermvisningen i docs/pictures-foto/ og
+     docs/pictures-tegneserie/
   6. kjører build.py
 """
 import json, re, shutil, statistics, subprocess, sys
@@ -87,13 +89,13 @@ def foto_felt(k, kid=None):
 
 
 def tegneserie_felt(k):
-    """Kortbildet i tegneseriestil, for fuglekort som har det (resten viser KI-kortet i det valget)."""
+    """Kortbildet i tegneseriestil, for fuglekort som har det (resten viser fotografiet i det valget)."""
     return {"bildeTegneserie": f"cards-tegneserie/{k['nr']:03d}.webp"} if k.get("tegneserie") else {}
 
 
 def bonus_tegneserie(app, k):
     """(kortbilde, stort bilde) for et bonuskort i tegneseriestil: fra kort.json hvis Fuglekort-builder har det,
-    ellers fra kilder/bonus_tegneserie/. None når det mangler (appen viser da KI-kortet)."""
+    ellers fra kilder/bonus_tegneserie/. None når det mangler (appen viser da fotografiet)."""
     ts = k.get("tegneserie")
     if ts:
         return app / ts["kortbilde"], app / ts["bilde"]
@@ -133,17 +135,14 @@ def main(app):
     # tegneseriefuglene (valget «Tegneseriefugler»): bare fuglekort, og bare de som har et tegneseriebilde
     tegneserie = kilde.get("tegneserie") if any(k.get("tegneserie") for k in kort_inn) else None
 
-    # 1. bilder
-    for k in kort_inn:
-        shutil.copy(app / k["kortbilde"], DOCS / "cards" / f"{k['nr']:03d}.webp")
+    # 1. bilder (ikke KI-kortene)
     hjelp = []
     for f in kilde.get("forklaringskort", []):
         shutil.copy(app / f["kortbilde"], DOCS / "cards" / f"{f['id']}.webp")
         hjelp.append({"id": f["id"], "navn": f.get("navn") or f.get("tittel"), "bilde": f"cards/{f['id']}.webp"})
-    # bonuskortene: KI-kortene i cards/, kortene med fotografi i cards-foto/ (som fuglene);
+    # bonuskortene: kortene med fotografi i cards-foto/ (som fuglene);
     # bildekrediteringen deres (b00) står sist under ? når man har valgt fotografier
     for k in bonus_inn:
-        shutil.copy(app / k["kortbilde"], DOCS / "cards" / f"{k['nr_tekst']}.webp")
         fs = k.get("fotosett")
         if fs and fs.get("foto"):
             shutil.copy(app / fs["kortbilde"], DOCS / "cards-foto" / f"{k['nr_tekst']}.webp")
@@ -160,7 +159,7 @@ def main(app):
     if not bakside.is_file():
         bakside = app / (kilde.get("bakside") or "bakside.webp")
     shutil.copy(bakside, DOCS / "cards" / "bakside.webp")
-    # fotosettet: bare kort som faktisk har fotografi kopieres; resten er like KI-kortene og gjenbrukes
+    # fotosettet: bare kort som faktisk har fotografi kopieres; resten viser illustrasjonen
     hjelp_foto = []
     if fotosett:
         for k in kort_inn:
@@ -185,8 +184,8 @@ def main(app):
             if b:
                 shutil.copy(b[0], DOCS / "cards-tegneserie" / f"{k['nr_tekst']}.webp")
 
-    # 2. SETT-ruta: lik på alle kort, så bruk medianen (tåler et kort med grønt nær ruta)
-    funn = [finn_sett(DOCS / "cards" / f"{k['nr']:03d}.webp") for k in kort_inn]
+    # 2. SETT-ruta: lik på alle kort, så bruk medianen (tåler et kort med grønt nær ruta); målt på KI-kortene i app/
+    funn = [finn_sett(app / k["kortbilde"]) for k in kort_inn]
     med = lambda liste, i: statistics.median(x[i] for x in liste)
     bx0, by0, bx1, by1 = (med([f[0] for f in funn], i) for i in range(4))
     lx0, ly, lx1 = (med([f[1] for f in funn], i) for i in range(3))
@@ -200,7 +199,7 @@ def main(app):
         "kjennetegn": k["kjennetegn"], "nar": k["naar"], "mat": k["mat"], "fakta": k["funfact"],
         "vingespenn": k["vingespenn"], "vekt": k["vekt"], "utbredelse": k["land"],
         "rodliste": (k.get("rodliste") or {}).get("navn", ""),
-        "bilde": f"cards/{k['nr']:03d}.webp", "sett": sett,
+        "sett": sett,
         **foto_felt(k),
         **tegneserie_felt(k),
     } for k in kort_inn]
@@ -213,7 +212,7 @@ def main(app):
         **({"vingespenn": k["vingespenn"]} if k.get("vingespenn") and not k.get("lengde") else {"lengde": k.get("lengde", "")}),
         "vekt": k["vekt"], "utbredelse": k["land"],
         "rodliste": (k.get("rodliste") or {}).get("navn", ""),
-        "bilde": f"cards/{k['nr_tekst']}.webp", "sett": sett,
+        "sett": sett,
         **foto_felt(k, k["nr_tekst"]),
         **({"bildeTegneserie": f"cards-tegneserie/{k['nr_tekst']}.webp"} if tegneserie and bonus_tegneserie(app, k) else {}),
         # eldre kort.json uten fotosett: kortet selv var fotografiet
@@ -237,22 +236,19 @@ def main(app):
     # 4. miniatyrer (10 kolonner) og ikoner – bonuskortene kommer etter fuglekortene, som i kortstokken
     kort_inn = kort_inn + bonus_inn
     kol, rader = 10, (len(kort_inn) + 9) // 10
-    ark_kort = Image.new("RGBA", (kol * 150, rader * 210), (0, 0, 0, 0))
-    ark_foto = Image.new("RGB", (kol * 128, rader * 128), (220, 226, 220))
-    for i, k in enumerate(kort_inn):
-        x, y = i % kol, i // kol
-        ark_kort.paste(Image.open(app / k["kortbilde"]).convert("RGBA").resize((150, 210), Image.LANCZOS), (x * 150, y * 210))
-        ark_foto.paste(kvadrat(app / k["bilde"]), (x * 128, y * 128))
-    (DOCS / "sprites").mkdir(exist_ok=True)
-    ark_kort.save(DOCS / "sprites" / "cards.webp", "WEBP", quality=76, method=4)
-    ark_foto.save(DOCS / "sprites" / "photos.webp", "WEBP", quality=78, method=4)
+    er_bonus = lambda k: any(k is b for b in bonus_inn)
+    fotobilder = lambda k: ((app / k["fotosett"]["kortbilde"], app / k["fotosett"]["bilde"])
+                            if fotosett and (k.get("fotosett") or {}).get("foto") else None)
+    tegnebilder = lambda k: (None if not tegneserie else bonus_tegneserie(app, k) if er_bonus(k) else
+                             (app / k["tegneserie"]["kortbilde"], app / k["tegneserie"]["bilde"]) if k.get("tegneserie") else None)
 
-    def miniatyrsett(navn, bilder):
-        """Miniatyrer for et annet bildesett: KI-miniatyrene, med kortene som har eget bilde byttet ut.
-        bilder(k) gir (kortbilde, bilde) som filstier for kort som har det, ellers None."""
-        kort_ark, foto_ark = ark_kort.copy(), ark_foto.copy()
+    def miniatyrsett(navn, bilder, ellers):
+        """Miniatyrer for et bildesett: bilder(k), ellers ellers(k) (det andre settet), som (kortbilde, bilde).
+        Kort uten noen av dem (fuglene utenfor kortstokken) får en tom rute."""
+        kort_ark = Image.new("RGBA", (kol * 150, rader * 210), (0, 0, 0, 0))
+        foto_ark = Image.new("RGB", (kol * 128, rader * 128), (220, 226, 220))
         for i, k in enumerate(kort_inn):
-            b = bilder(k)
+            b = bilder(k) or ellers(k)
             if not b:
                 continue
             x, y = i % kol, i // kol
@@ -261,33 +257,28 @@ def main(app):
         kort_ark.save(DOCS / "sprites" / f"cards-{navn}.webp", "WEBP", quality=76, method=4)
         foto_ark.save(DOCS / "sprites" / f"photos-{navn}.webp", "WEBP", quality=78, method=4)
 
-    for f in ("cards-foto.webp", "photos-foto.webp", "cards-tegneserie.webp", "photos-tegneserie.webp"):
-        (DOCS / "sprites" / f).unlink(missing_ok=True)
-    # fotosettet (KI-bildet der fotografi mangler)
+    (DOCS / "sprites").mkdir(exist_ok=True)
+    for f in ("cards.webp", "photos.webp", "cards-foto.webp", "photos-foto.webp", "cards-tegneserie.webp", "photos-tegneserie.webp"):
+        (DOCS / "sprites" / f).unlink(missing_ok=True)         # cards.webp og photos.webp var KI-miniatyrene
+    # fotosettet (illustrasjonen der fotografi mangler) og tegneseriesettet (fotografiet der illustrasjon mangler)
     if fotosett:
-        miniatyrsett("foto", lambda k: (app / k["fotosett"]["kortbilde"], app / k["fotosett"]["bilde"])
-                     if (k.get("fotosett") or {}).get("foto") else None)
-    # tegneseriesettet (KI-bildet der tegneseriebilde mangler)
+        miniatyrsett("foto", fotobilder, tegnebilder)
     if tegneserie:
-        er_bonus = lambda k: any(k is b for b in bonus_inn)
-        miniatyrsett("tegneserie", lambda k: bonus_tegneserie(app, k) if er_bonus(k) else
-                     (app / k["tegneserie"]["kortbilde"], app / k["tegneserie"]["bilde"]) if k.get("tegneserie") else None)
+        miniatyrsett("tegneserie", tegnebilder, fotobilder)
     # 5. store fuglebilder til fullskjermvisningen (trykk på bildet på kortet): ett per kort og bildesett
-    for mappe in ("pictures", "pictures-foto", "pictures-tegneserie"):
+    shutil.rmtree(DOCS / "pictures", ignore_errors=True)        # de store KI-bildene (fjernet 9. desember 2026)
+    for mappe in ("pictures-foto", "pictures-tegneserie"):
         (DOCS / mappe).mkdir(exist_ok=True)
         for f in (DOCS / mappe).glob("*.webp"):
             f.unlink()
-    store = {"pictures": 0, "pictures-foto": 0, "pictures-tegneserie": 0}
+    store = {"pictures-foto": 0, "pictures-tegneserie": 0}
     for k in kort_inn:
-        bonus = any(k is b for b in bonus_inn)
-        kid = k["nr_tekst"] if bonus else f"{k['nr']:03d}"
-        kilder = {"pictures": app / k["bilde"]}
-        if (k.get("fotosett") or {}).get("foto"):
-            kilder["pictures-foto"] = app / k["fotosett"]["bilde"]
-        if tegneserie:
-            b = bonus_tegneserie(app, k) if bonus else ((app / k["tegneserie"]["kortbilde"], app / k["tegneserie"]["bilde"]) if k.get("tegneserie") else None)
-            if b:
-                kilder["pictures-tegneserie"] = b[1]
+        kid = k["nr_tekst"] if er_bonus(k) else f"{k['nr']:03d}"
+        kilder = {}
+        if fotobilder(k):
+            kilder["pictures-foto"] = fotobilder(k)[1]
+        if tegnebilder(k):
+            kilder["pictures-tegneserie"] = tegnebilder(k)[1]
         for mappe, fil in kilder.items():
             lagre_stort(fil, DOCS / mappe / f"{kid}.webp")
             store[mappe] += 1
@@ -304,12 +295,12 @@ def main(app):
           f"og baksiden fra {app}")
     if fotosett:
         print(f"Fotosett: {sum(1 for k in kort if k.get('bildeFoto'))} kort med fotografi, "
-              f"{len(hjelp_foto)} forklaringskort (resten viser KI-bildet)")
+              f"{len(hjelp_foto)} forklaringskort (resten viser illustrasjonen)")
     if tegneserie:
         print(f"Tegneseriesett: {sum(1 for k in kort if k.get('bildeTegneserie') and not k.get('bonus'))} fuglekort og "
               f"{sum(1 for k in kort if k.get('bildeTegneserie') and k.get('bonus'))} bonuskort med tegneseriebilde "
-              f"(resten viser KI-bildet)")
-    print(f"Store bilder til fullskjerm: {store['pictures']} KI, {store['pictures-foto']} foto, "
+              f"(resten viser fotografiet)")
+    print(f"Store bilder til fullskjerm: {store['pictures-foto']} foto, "
           f"{store['pictures-tegneserie']} tegneserie")
     print(f"SETT-rute {sett['boks']}, datolinje {sett['linje']}")
     subprocess.run([sys.executable, str(ROT / "build.py")], check=True)
