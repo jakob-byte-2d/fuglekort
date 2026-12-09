@@ -1,6 +1,6 @@
-"""KI-illustrasjonene kan ikke velges lenger (8. desember 2026): ikke i Innstillinger, og ikke i fullskjerm på fuglekortene.
-Et lagret KI-valg slettes, så standarden (Fotografier) gjelder. Dyrekortene er som før: uten fotografi viser de KI-bildet
-med Fotografier valgt, og i fullskjerm har de fortsatt KI.
+"""KI-illustrasjonene er fjernet fra appen (9. desember 2026): de kan ikke velges i Innstillinger eller i fullskjerm, og
+filene er borte. Et lagret KI-valg slettes, så standarden (Fotografier) gjelder. Dyrekortene uten fotografi viser
+illustrasjonen med Fotografier valgt.
 Run from the repo after python3 build.py:   python3 tests/uten_ki_test.py [MAPPE_FOR_SKJERMBILDER]
 """
 import asyncio, json, subprocess, sys, pathlib
@@ -48,7 +48,7 @@ INNST = """(() => { const s = document.querySelector('#settingsSheet'), sek = do
     lagret: localStorage.getItem('hagefugler:bilder'), sprite: getComputedStyle(document.documentElement).getPropertyValue('--cardsprite') }; })()"""
 
 STOR = """(() => { const e = document.querySelector('#storbilde'), sti = img => new URL(img.src).pathname.replace(/^\\//, '');
-  const nabo = k => { const n = e.querySelector('.sb-nabo.' + k); return n.hidden ? null : sti(n.querySelector('img')).split('/')[0].replace(/^pictures-?/, '') || 'ki'; };   // the folder gives the set
+  const nabo = k => { const n = e.querySelector('.sb-nabo.' + k); return n.hidden ? null : sti(n.querySelector('img')).split('/')[0].replace(/^pictures-?/, '') || 'ki'; };   // «ki» would be the old folder pictures/   // the folder gives the set
   return { apen: !e.hidden, synlige: [...e.querySelectorAll('[data-sb]')].filter(b => !b.hidden).map(b => b.dataset.sb),
     av: [...e.querySelectorAll('[data-sb][aria-disabled=true]')].filter(b => !b.hidden).map(b => b.dataset.sb),
     vis: [...e.querySelectorAll('[data-sb][aria-checked=true]')].map(b => b.dataset.sb).join(),
@@ -94,29 +94,29 @@ async def main():
                   and s['vis'] == 'foto' and s['src'].startswith('pictures-foto/') and 'Sveip for å se det andre bildet.' in s['hint'], s)
             sjekk('naboene: ingen før fotografiet, illustrasjonen etter', s['forrige'] is None and s['neste'] == 'tegneserie', s)
             if BILDER: await pg.screenshot(path=str(BILDER / 'uten_ki_fullskjerm.png'))
-            await klikk(pg, '#storbilde [data-sb="ki"]')        # the hidden button: nothing happens
-            s = await pg.evaluate(STOR)
-            sjekk('KI kan ikke velges i fullskjerm', s['vis'] == 'foto' and s['src'].startswith('pictures-foto/'), s)
+            sjekk('ingen KI-knapp i fullskjerm', await pg.evaluate("!document.querySelector('#storbilde [data-sb=\"ki\"]')"))
             await klikk(pg, '#storbilde [data-sb="tegneserie"]', 800)
             s = await pg.evaluate(STOR)
             sjekk('Illustrasjon kan velges, og etter den kommer ingenting', s['vis'] == 'tegneserie' and s['src'].startswith('pictures-tegneserie/') and s['neste'] is None
                   and s['forrige'] == 'foto', s)
             sjekk('ingen JS-feil', not js, js); await ctx.close()
 
-            print('=== dyrekortene som før')
+            print('=== dyrekortene: illustrasjonen der fotografi mangler, ingen KI')
             ctx, pg, js = await side(b, lager(), '#b12')
             kort = await pg.evaluate("(() => [document.querySelector('.card.is-top .front img').alt.split(':')[1].split(',')[0].trim(), new URL(document.querySelector('.card.is-top .front img').src).pathname.replace(/^\\//, '')])()")
-            sjekk('Pinnsvin (uten fotografi) viser KI-kortet med Fotografier valgt', kort == ['Pinnsvin', 'cards/b12.webp'], kort)
+            sjekk('Pinnsvin (uten fotografi) viser illustrasjonen med Fotografier valgt', kort == ['Pinnsvin', 'cards-tegneserie/b12.webp'], kort)
             await apne_storbilde(pg)
             s = await pg.evaluate(STOR)
-            sjekk('fullskjerm: KI vises, Foto mangler, Illustrasjon finnes', s['synlige'] == ['ki', 'foto', 'tegneserie'] and s['av'] == ['foto'] and s['vis'] == 'ki'
-                  and s['src'].startswith('pictures/') and s['neste'] == 'tegneserie' and 'har ikke fotografi ennå. Sveip for å se det andre bildet.' in s['hint'], s)
+            sjekk('fullskjerm: Foto mangler, illustrasjonen vises, ingen naboer', s['synlige'] == ['foto', 'tegneserie'] and s['av'] == ['foto'] and s['vis'] == 'tegneserie'
+                  and s['src'].startswith('pictures-tegneserie/') and s['forrige'] is None and s['neste'] is None and 'har ikke fotografi ennå.' in s['hint']
+                  and 'Sveip' not in s['hint'], s)
             await ctx.close()
             ctx, pg, js2 = await side(b, lager(), '#b01')
             await apne_storbilde(pg)
             s = await pg.evaluate(STOR)
-            sjekk('Ekorn: KI, Foto og Illustrasjon i fullskjerm, som før', s['kort'] == 'Ekorn' and s['synlige'] == ['ki', 'foto', 'tegneserie'] and not s['av']
-                  and s['vis'] == 'foto' and s['forrige'] == 'ki' and 'Sveip for å se de andre bildene.' in s['hint'], s)
+            sjekk('Ekorn: Foto og Illustrasjon i fullskjerm', s['kort'] == 'Ekorn' and s['synlige'] == ['foto', 'tegneserie'] and not s['av']
+                  and s['vis'] == 'foto' and s['forrige'] is None and s['neste'] == 'tegneserie' and 'Sveip for å se det andre bildet.' in s['hint'], s)
+            sjekk('KI-filene er borte', await pg.evaluate("Promise.all(['cards/b12.webp', 'pictures/b12.webp', 'sprites/cards.webp', 'cards/001.webp'].map(u => fetch(u).then(r => r.status)))") == [404] * 4)
             sjekk('ingen JS-feil', not js and not js2, js + js2); await ctx.close()
             await b.close()
     finally:

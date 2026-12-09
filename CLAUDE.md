@@ -33,9 +33,9 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
 - **PWABuilder-pakken** har signeringsnøkkelen og passordene: aldri vis eller gjenta dem, og ikke rør nøkkelen.
 - Ikke tegn merkelogoer (Google Play, Vipps …) for hånd. Ikke skriv Jakobs hjemmeadresse på offentlige sider.
 - Mot de publiserte sidene: bare GET.
-- **Bildene på kortene:** Fotografier (standard) eller Illustrasjoner (id `tegneserie`). KI-illustrasjonene kan ikke
-  velges (fra 8. desember 2026), verken i Innstillinger eller i fullskjerm på fuglekortene. Dyrekortene er som før:
-  uten fotografi viser de KI-kortet, og i fullskjerm har de KI.
+- **Bildene på kortene:** Fotografier (standard) eller Illustrasjoner (id `tegneserie`). KI-illustrasjonene er fjernet
+  fra appen (9. desember 2026): importen tar dem ikke med, og kortene har ikke feltet `bilde`. Et kort uten bilde i det
+  valgte settet viser det andre settet (dyrekortene b06–b17 viser illustrasjonen med Fotografier valgt).
 - Ord: appen og kortstokken heter **Hagefugler**; den tegnede versjonen heter **Illustrasjoner**.
 
 ## Hvor ting ligger
@@ -73,4 +73,3 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
   `profil_arter` returnerer også `for` når brukeren viser artslista, appen speiler `ForSett`, og profilvisningen får
   «Livslisten: M arter (N i appen og K sett før)» og en egen seksjon «Sett før appen». Personvernet og Play-skjemaet
   må oppdateres.
-- **KI-filene** (rundt 26 av 54 MB) kan fjernes fra appen; de brukes nå bare på dyrekortene uten fotografi.

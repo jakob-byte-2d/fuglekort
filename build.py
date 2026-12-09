@@ -45,6 +45,10 @@ if stokk.is_file():
             c["ute"] = True
     data["tittel"] = ks.get("tittel") or data.get("tittel")
 i_stokken = [c for c in data["kort"] if not c.get("ute")]
+# the KI pictures were removed on 9 Dec 2026: every card in the deck needs a photograph or an illustration
+uten_bilde = [c["id"] for c in i_stokken if not c.get("bildeFoto") and not c.get("bildeTegneserie")]
+if uten_bilde:
+    raise SystemExit("Kort uten fotografi og illustrasjon: " + ", ".join(uten_bilde))
 NB = sum(1 for c in i_stokken if not c.get("bonus"))
 
 # Inline the card data (</ is escaped so the JSON can never close the <script> tag)
@@ -100,12 +104,12 @@ for f in FONTFILER:
     shutil.copyfile(ROOT / "fonts" / f, UT / "fonts" / f)
 
 # Service worker precache list follows the card data, so new cards are cached automatically
-assets = ["./", "index.html", "manifest.webmanifest", "sprites/photos.webp", "sprites/cards.webp", "sprites/titler.webp",
+assets = ["./", "index.html", "manifest.webmanifest", "sprites/titler.webp",
           "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "icons/apple-touch-icon.png"]
 assets += [f"fonts/{f}" for f in FONTFILER if f.endswith((".woff2", ".woff"))]
-assets += [data.get("bakside", "cards/bakside.webp")] + [h["bilde"] for h in data.get("hjelp", [])] + [c["bilde"] for c in i_stokken]
+assets += [data.get("bakside", "cards/bakside.webp")] + [h["bilde"] for h in data.get("hjelp", [])]
 assets += [b["bilde"] for b in data.get("baksider", []) if b.get("bilde") and b["bilde"] not in assets]
-# alle bildesettene lagres på telefonen, så man kan bytte i innstillingene også uten nett
+# begge bildesettene lagres på telefonen, så man kan bytte i innstillingene også uten nett
 if data.get("hjelpFoto"):
     assets += ["sprites/cards-foto.webp", "sprites/photos-foto.webp"]
     assets += [h["bilde"] for h in data["hjelpFoto"] if h["bilde"] not in assets]
@@ -113,10 +117,9 @@ if data.get("hjelpFoto"):
 if data.get("tegneserie"):
     assets += ["sprites/cards-tegneserie.webp", "sprites/photos-tegneserie.webp"]
     assets += [c["bildeTegneserie"] for c in i_stokken if c.get("bildeTegneserie")]
-# de store fuglebildene til fullskjermvisningen (alle tre bildesettene) lastes ned sammen med appen
+# de store fuglebildene til fullskjermvisningen (begge bildesettene) lastes ned sammen med appen
 if data.get("storeBilder"):
     for c in i_stokken:
-        assets.append(f"pictures/{c['id']}.webp")
         if c.get("bildeFoto"):
             assets.append(f"pictures-foto/{c['id']}.webp")
         if c.get("bildeTegneserie"):

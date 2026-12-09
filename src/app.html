@@ -1539,7 +1539,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
     <div class="sb-nabo neste" aria-hidden="true" hidden><img alt=""></div>
   </div>
   <div class="sb-valg" id="sbValg" role="radiogroup" aria-label="Vis bildet">
-    <button role="radio" data-sb="ki" aria-checked="false">KI</button><button role="radio" data-sb="foto" aria-checked="false">Foto</button><button role="radio" data-sb="tegneserie" aria-checked="false">Illustrasjon</button>
+    <button role="radio" data-sb="foto" aria-checked="false">Foto</button><button role="radio" data-sb="tegneserie" aria-checked="false">Illustrasjon</button>
   </div>
   <p class="sb-hint" id="sbHint"></p>
   <p class="sb-innst"><span id="sbInnstTekst"></span> <button class="sb-lenke" id="sbTilInnst">Endre i Innstillinger</button></p>
@@ -1610,15 +1610,15 @@ const flereBrukere = () => BRUKERE.length > 1;
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const fmtHand = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; };
 const fmtLong = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return `${d}. ${MND[m-1]}. ${y}`; };
-/* Bildesett: fotografier fra Artsdatabanken (standard) eller illustrasjoner (id «tegneserie»), der de finnes. KI-illustrasjonene
-   (id «ki») kan ikke velges lenger (8. desember 2026): et lagret KI-valg slettes, så standarden gjelder. Et kort uten bilde i
-   det valgte settet viser fortsatt KI-kortet (i dag bare dyrekortene uten fotografi). */
+/* Bildesett: fotografier fra Artsdatabanken (standard) eller illustrasjoner (id «tegneserie»). KI-illustrasjonene (id «ki»)
+   er fjernet fra appen (9. desember 2026): et lagret KI-valg slettes, så standarden gjelder. Et kort uten bilde i det valgte
+   settet viser bildet fra det andre settet (i dag dyrekortene uten fotografi: de viser illustrasjonen). */
 const HAR_FOTO = Array.isArray(DATA.hjelpFoto) && CARDS.some(c => c.bildeFoto);
 const HAR_TEGNESERIE = !!DATA.tegneserie && CARDS.some(c => c.bildeTegneserie);
-const BILDESETT = { ki: true, foto: HAR_FOTO, tegneserie: HAR_TEGNESERIE };
+const BILDESETT = { foto: HAR_FOTO, tegneserie: HAR_TEGNESERIE };
 const finnesSett = v => BILDESETT[v] === true;
-const kanVelges = v => v !== 'ki' && finnesSett(v);      // the choices in Innstillinger; anything else stored gives the standard
-const STANDARD_BILDER = kanVelges('foto') ? 'foto' : kanVelges('tegneserie') ? 'tegneserie' : 'ki';   // until a choice is made: the photographs
+const kanVelges = finnesSett;      // the choices in Innstillinger; anything else stored gives the standard
+const STANDARD_BILDER = kanVelges('foto') || !kanVelges('tegneserie') ? 'foto' : 'tegneserie';   // until a choice is made: the photographs
 const BILDER_KEY = () => brukerNokkel('hagefugler:bilder');   // per user: a child gets the cartoon birds
 if (lsGet(BILDER_KEY()) === 'ki') try { localStorage.removeItem(BILDER_KEY()); } catch (e) {}
 let bildevalg = kanVelges(lsGet(BILDER_KEY())) ? lsGet(BILDER_KEY()) : STANDARD_BILDER;
@@ -1626,12 +1626,13 @@ const foto = () => bildevalg === 'foto';
 const tegneserie = () => bildevalg === 'tegneserie';
 /* The choice in Innstillinger is the only one; it applies to every card. In full screen you can look at the
    other pictures of a bird, but that does not change the card. (Earlier versions kept a choice per card.) */
-const harSett = (c, v) => v === 'ki' || (v === 'foto' && !!c.bildeFoto) || (v === 'tegneserie' && !!c.bildeTegneserie);
+const harSett = (c, v) => (v === 'foto' && !!c.bildeFoto) || (v === 'tegneserie' && !!c.bildeTegneserie);
 try { localStorage.removeItem('hagefugler:bildekort'); } catch (e) {}
-const settAv = c => (harSett(c, bildevalg) ? bildevalg : 'ki');
-const bildeAv = c => { const v = settAv(c); return v === 'tegneserie' ? c.bildeTegneserie : v === 'foto' ? c.bildeFoto : c.bilde; };
+const settAv = c => (harSett(c, bildevalg) ? bildevalg : harSett(c, 'foto') ? 'foto' : 'tegneserie');   // the other set where the chosen one is missing
+const kortbilde = (c, v) => (v === 'tegneserie' ? c.bildeTegneserie : c.bildeFoto) || c.bildeFoto || c.bildeTegneserie;
+const bildeAv = c => kortbilde(c, settAv(c));
 function settSprites() {
-  const f = foto() ? '-foto' : tegneserie() ? '-tegneserie' : '';
+  const f = tegneserie() ? '-tegneserie' : '-foto';
   document.documentElement.style.setProperty('--photos', `url("sprites/photos${f}.webp")`);
   document.documentElement.style.setProperty('--cardsprite', `url("sprites/cards${f}.webp")`);
 }
@@ -3466,11 +3467,11 @@ $('#bildeSek').hidden = !BILDEVALG;
 setSheet.querySelectorAll('[data-bilder]').forEach(b => { b.hidden = !kanVelges(b.dataset.bilder); });
 $('#vippSek').hidden = !Vipp.stottet;
 // only the dyrekort already bought are mentioned
-const fuglerMed = n => (n === NB ? `alle de ${NB} fuglene` : `${n} av ${NB} fugler. De andre viser KI-illustrasjonen`);
-const fotoTekst = () => `Fotografier fra Artsdatabanken og Artsobservasjoner for ${fuglerMed(BIRDS.filter(c => c.bildeFoto).length)}`
+const fuglerMed = (n, andre) => (n === NB ? `alle de ${NB} fuglene` : `${n} av ${NB} fugler. De andre viser ${andre}`);
+const fotoTekst = () => `Fotografier fra Artsdatabanken og Artsobservasjoner for ${fuglerMed(BIRDS.filter(c => c.bildeFoto).length, 'illustrasjonen')}`
   + '. Fotografene står på kortene Bildekreditering under Om kortene i menyen.'
   + (BONUS.some(c => erApen(c) && c.bildeFoto) ? ' Dyrekortene du har kjøpt, har også fotografi.' : '');
-const tegneserieTekst = () => `Illustrerte fugler, for ${fuglerMed(BIRDS.filter(c => c.bildeTegneserie).length)}.`
+const tegneserieTekst = () => `Illustrerte fugler, for ${fuglerMed(BIRDS.filter(c => c.bildeTegneserie).length, 'fotografiet')}.`
   + (BONUS.some(c => erApen(c) && c.bildeTegneserie) ? ' Dyrekortene du har kjøpt, er også illustrert.' : '');
 function paintSettings() {
   $('#fotoAntall').textContent = fotoTekst();
@@ -4417,33 +4418,33 @@ function sjekkBonus() {
 }
 Kjop.on(sjekkBonus);
 Vist.on(sjekkBonus);
-/* ---- the picture in full screen: Foto or Illustrasjon for this card, and on a dyrekort also KI ----
+/* ---- the picture in full screen: Foto or Illustrasjon for this card ----
    A tap on the picture field opens it; the choice is kept for this card. A tap on the picture (or outside)
    goes back to the card. */
 const sbEl = $('#storbilde'), sbBildeEl = $('#sbBilde'), sporEl = $('#sbSpor');
-const SETTNAVN = { ki: 'KI-illustrasjonen', foto: 'fotografiet', tegneserie: 'illustrasjonen' };
-const SETTFLERTALL = { ki: 'KI-illustrasjoner', foto: 'fotografier', tegneserie: 'illustrasjoner' };
+const SETTNAVN = { foto: 'fotografiet', tegneserie: 'illustrasjonen' };
+const SETTFLERTALL = { foto: 'fotografier', tegneserie: 'illustrasjoner' };
 /* sbVis: the picture shown in full screen. Only looking: the card keeps the picture chosen in Innstillinger.
-   KI is not shown for the birds (8 Dec 2026); the dyrekort keep it, as their picture where a photograph is missing. */
-const iStorbilde = (c, v) => finnesSett(v) && harSett(c, v) && (v !== 'ki' || !!c.bonus);
-let sbKort = null, sbVis = 'ki', sbFokus = null, sbLukker = false, sbApnet = 0;
+   (The KI pictures were removed on 9 Dec 2026.) */
+const iStorbilde = (c, v) => finnesSett(v) && harSett(c, v);
+let sbKort = null, sbVis = 'foto', sbFokus = null, sbLukker = false, sbApnet = 0;
 const sbImg = $('#sbImg');
 const feltRect = el => { const r = el.querySelector('.front').getBoundingClientRect();
   return { x: r.left + r.width * BILDEFELT.x, y: r.top + r.height * BILDEFELT.y, w: r.width * BILDEFELT.w, h: r.height * BILDEFELT.h }; };
 const iBildefelt = (el, x, y) => { const f = feltRect(el); return x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h; };
 /* the big standing picture of the set, or (older data) the picture field cut from the card itself */
-const storSrc = (c, v) => (DATA.storeBilder ? `${v === 'ki' ? 'pictures' : 'pictures-' + v}/${c.id}.webp` : null);
+const storSrc = (c, v) => (DATA.storeBilder ? `pictures-${v}/${c.id}.webp` : null);
 function settStorbilde(img, c, v) {
   const src = storSrc(c, v);
   img.classList.toggle('klipp', !src);
-  img.src = src || (v === 'tegneserie' ? c.bildeTegneserie : v === 'foto' ? c.bildeFoto : c.bilde);
-  img.onerror = src ? () => { img.onerror = null; img.classList.add('klipp'); img.src = v === 'tegneserie' ? c.bildeTegneserie : v === 'foto' ? c.bildeFoto : c.bilde; } : null;
+  img.src = src || kortbilde(c, v);
+  img.onerror = src ? () => { img.onerror = null; img.classList.add('klipp'); img.src = kortbilde(c, v); } : null;
 }
 function paintStorbilde() {
   const c = sbKort, v = sbVis, mangler = [];
   sbEl.querySelectorAll('[data-sb]').forEach(b => {
     const s = b.dataset.sb, har = harSett(c, s);
-    b.hidden = !finnesSett(s) || (s === 'ki' && !c.bonus);
+    b.hidden = !finnesSett(s);
     b.setAttribute('aria-checked', s === v ? 'true' : 'false');
     b.setAttribute('aria-disabled', har ? 'false' : 'true');
     b.tabIndex = s === v ? 0 : -1;
@@ -4454,12 +4455,12 @@ function paintStorbilde() {
   kred.hidden = !kred.textContent;
   $('#sbHint').textContent = (mangler.length ? `${c.navn} har ikke ${mangler.join(' eller ')} ennå. ` : '') + (andre => (andre > 1 ? 'Sveip for å se de andre bildene. ' : andre ? 'Sveip for å se det andre bildet. ' : ''))(SETTREKKE.filter(x => iStorbilde(c, x)).length - 1)
     + 'Trykk på bildet for å gå tilbake til kortet.';
-  $('#sbInnstTekst').textContent = `Kortene viser ${SETTFLERTALL[bildevalg]}${bildevalg === 'ki' ? '' : ' der de finnes'}.`;
+  $('#sbInnstTekst').textContent = `Kortene viser ${SETTFLERTALL[bildevalg]} der de finnes.`;
   sbBildeEl.setAttribute('aria-label', `${c.navn}, ${SETTNAVN[v]}. Tilbake til kortet. Piltastene viser de andre bildene.`);
 }
-/* the picture set before or after the one shown, in the order of the buttons (KI on a dyrekort · Foto · Illustrasjon),
+/* the picture set before or after the one shown, in the order of the buttons (Foto · Illustrasjon),
    skipping the ones this card does not have */
-const SETTREKKE = ['ki', 'foto', 'tegneserie'];
+const SETTREKKE = ['foto', 'tegneserie'];
 function naboSett(c, d) {
   const har = SETTREKKE.filter(v => iStorbilde(c, v));
   const i = har.indexOf(sbVis);
@@ -4517,7 +4518,7 @@ function velgStorbilde(v) {
   glid(v, SETTREKKE.indexOf(v) > SETTREKKE.indexOf(sbVis) ? 1 : -1);
   const b = sbEl.querySelector(`[data-sb="${v}"]`); if (b && document.activeElement && document.activeElement.closest('#sbValg')) b.focus();
 }
-/* swiping between the pictures of this card (Foto, Illustrasjon, and KI on a dyrekort): the pictures lie side by side and slide,
+/* swiping between the pictures of this card (Foto and Illustrasjon): the pictures lie side by side and slide,
    like a row of photos; the one coming in is at full strength the whole way, and nothing fades */
 let sbDx = 0, sbDra = null, sbKikk = null, sbBytter = false;
 const sbFingre = new Map();
