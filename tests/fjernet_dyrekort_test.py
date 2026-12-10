@@ -1,7 +1,8 @@
 """Et dyrekort som er tatt ut av kortstokken (b13 Krattspissmus, 10. desember 2026: sorex-araneus finnes ikke lenger i
 cards.json) må ikke ødelegge noe for den som allerede har det: avkrysninger, kjøpet, avsløringen, en multiplikator på
 kortet og en telling med arten. Appen åpner uten JS-feil i alle vinduene, kortet vises ingen steder, kjøpet av kortet
-og multiplikatoren som sto på det regnes ikke som brukt (frøene kommer tilbake), og kortene som er igjen er som før.
+og multiplikatoren som sto på det regnes ikke som brukt (frøene kommer tilbake), og kortene som er igjen er som før. Krediteringen for dyrekortene (b00) står under Om kortene
+selv om ikke alle dyrekortene er kjøpt (fra 10. desember 2026).
 Kjør fra repoet etter python3 build.py:   python3 tests/fjernet_dyrekort_test.py
 """
 import asyncio, json, subprocess, sys, pathlib
@@ -85,6 +86,9 @@ async def main():
             ctx, pg, js2 = await side(b, lager(False))
             saldo2 = await pg.evaluate("document.querySelector('#openFro') ? document.querySelector('#openFro').textContent.replace(/\\D/g, '') : ''")
             sjekk('frøene er de samme som for en som aldri hadde kortet', saldo1 and saldo1 == saldo2, [saldo1, saldo2])
+            await pg.evaluate("document.querySelector('#openHelp').click()"); await pg.wait_for_timeout(400)
+            hjelp = await pg.evaluate("[...document.querySelectorAll('#helpDots [aria-label]')].map(x => x.getAttribute('aria-label'))")
+            sjekk('Om kortene har krediteringen for dyrekortene, selv om bare ett er kjøpt', 'Bildekreditering dyrekort' in hjelp, hjelp)
             sjekk('ingen JS-feil', not js2, js2); await ctx.close()
             await b.close(); await ikke.close()
     finally:

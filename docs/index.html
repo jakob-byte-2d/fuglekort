@@ -3443,7 +3443,7 @@ resEl.addEventListener('click', e => {
 
 /* ---- help: the two explanation cards ---- */
 const helpSheet = $('#helpSheet'), helpTrack = $('#helpTrack'), helpDots = $('#helpDots');
-const hjelpListe = () => ((foto() && DATA.hjelpFoto) || DATA.hjelp || []).filter(h => !/^b/.test(h.id) || APNE.size >= NBON);
+const hjelpListe = () => (foto() && DATA.hjelpFoto) || DATA.hjelp || [];   // with Fotografier: also the credits for the dyrekort (b00), for everyone
 function renderHelp() {
   const HJELP = hjelpListe().map(h => ({ ...h, navn: h.navn.replace(/bonuskort/i, 'dyrekort') }));   // the name read out; the picture is from Fuglekort-builder
   $('#openHelp').hidden = !HJELP.length;
@@ -5513,7 +5513,7 @@ Tell.on(() => {
    postcode is optional and only for statistics. Turning sharing off or «Slett meg» deletes the anonymous user in
    Supabase, and with it everything shared (on delete cascade). The tables: supabase/fuglekort.sql */
 const SUPA = { url: 'https://qfustbltxgbpwsntcrpd.supabase.co', key: 'sb_publishable_tQmgTjIyvYtMLJRL3o2Vaw_o2sYYpYt' };
-const APPVERSJON = 'dd89c254f8';
+const APPVERSJON = '2290a9172e';
 const DK = k => brukerNokkel('fuglekort:' + k);            // everything here belongs to the person using the app
 const visArter = () => lsGet(DK('vis-arter')) !== 'nei';    // the species on my profile on the board (else the number only)
 const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
