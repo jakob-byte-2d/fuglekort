@@ -10,7 +10,7 @@ import pathlib, shutil, subprocess, sys, tempfile, time
 
 ROT = pathlib.Path(__file__).resolve().parent.parent
 NETTSIDE = ROT.parent / 'fuglekort_nettside'
-PY = ['egne_arter_test', 'foto_tillatelse_test', 'livsliste_tavle_test', 'mange_arter_test', 'meny_test', 'oppdrag_test', 'profilbilde_test',
+PY = ['egne_arter_test', 'fjernet_dyrekort_test', 'foto_tillatelse_test', 'livsliste_tavle_test', 'mange_arter_test', 'meny_test', 'oppdrag_test', 'profilbilde_test',
       'tavle_profilfugl_test', 'uten_ki_test', 'varsler_test']
 PGLITE = ['egne_arter_sql_test', 'forsett_sql_test', 'merket_sql_test', 'profilfugl_sql_test', 'varsler_sql_test']
 RESULTAT = []

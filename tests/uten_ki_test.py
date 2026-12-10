@@ -22,8 +22,8 @@ def lager(**x):
          'fuglekort:tittel:v2': '99', 'hagefugler:varsler-spurt': '1',
          'fuglekort:oppdrag': json.dumps({k: '2026-08-14' for k in ('forste', 'sok', 'arter3', 'tavle', 'dager2', 'kjop', 'arter5', 'dager3')}),
          'hagefugler-oslo:sett:v1': json.dumps({'turdus-merula': {'date': '2026-11-02', 'dager': ['2026-11-02'], 'ts': 1}}),
-         'hagefugler:kjop:v1': json.dumps({f'dyr-{k}': {'pris': 12000, 'dato': '2026-10-01', 'ts': 1} for k in ('sciurus-vulgaris', 'erinaceus-europaeus', 'sorex-araneus')}),
-         'hagefugler:bonusvist:v1': json.dumps({k: {'ts': 1} for k in ('sciurus-vulgaris', 'erinaceus-europaeus', 'sorex-araneus')})}
+         'hagefugler:kjop:v1': json.dumps({f'dyr-{k}': {'pris': 12000, 'dato': '2026-10-01', 'ts': 1} for k in ('sciurus-vulgaris', 'erinaceus-europaeus', 'anguis-fragilis')}),
+         'hagefugler:bonusvist:v1': json.dumps({k: {'ts': 1} for k in ('sciurus-vulgaris', 'erinaceus-europaeus', 'anguis-fragilis')})}
     d.update(x); return d
 
 
@@ -102,9 +102,9 @@ async def main():
             sjekk('ingen JS-feil', not js, js); await ctx.close()
 
             print('=== dyrekortene: illustrasjonen der fotografi mangler, ingen KI')
-            ctx, pg, js = await side(b, lager(), '#b13')
+            ctx, pg, js = await side(b, lager(), '#b16')
             kort = await pg.evaluate("(() => [document.querySelector('.card.is-top .front img').alt.split(':')[1].split(',')[0].trim(), new URL(document.querySelector('.card.is-top .front img').src).pathname.replace(/^\\//, '')])()")
-            sjekk('Krattspissmus (uten fotografi) viser illustrasjonen med Fotografier valgt', kort == ['Krattspissmus', 'cards-tegneserie/b13.webp'], kort)
+            sjekk('Stålorm (uten fotografi) viser illustrasjonen med Fotografier valgt', kort == ['Stålorm', 'cards-tegneserie/b16.webp'], kort)
             await apne_storbilde(pg)
             s = await pg.evaluate(STOR)
             sjekk('fullskjerm: Foto mangler, illustrasjonen vises, ingen naboer', s['synlige'] == ['foto', 'tegneserie'] and s['av'] == ['foto'] and s['vis'] == 'tegneserie'
