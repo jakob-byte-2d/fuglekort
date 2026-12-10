@@ -37,7 +37,7 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
   forsvinner fra `cards.json`, må appen tåle hos dem som har det: `tests/fjernet_dyrekort_test.py`.
 - **Bildene på kortene:** Fotografier (standard) eller Illustrasjoner (id `tegneserie`). KI-illustrasjonene er fjernet
   fra appen (9. desember 2026): importen tar dem ikke med, og kortene har ikke feltet `bilde`. Et kort uten bilde i det
-  valgte settet viser det andre settet (dyrekortene uten fotografi, b07, b09 og b16, viser illustrasjonen med Fotografier valgt).
+  valgte settet viser det andre settet. Fra 10. desember 2026 har alle 73 fuglene og alle 16 dyrekortene både fotografi og illustrasjon.
 - Ord: appen og kortstokken heter **Hagefugler**; den tegnede versjonen heter **Illustrasjoner**.
 
 ## Hvor ting ligger

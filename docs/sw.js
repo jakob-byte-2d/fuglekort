@@ -1,6 +1,6 @@
 // Hagefugler – offline-støtte for den frittstående appen.
 // build.py setter versjonen ut fra innholdet, så telefonene henter alt på nytt etter hver endring.
-const CACHE = 'hagefugler-17e8b2bee1';
+const CACHE = 'hagefugler-05a91e203c';
 const ASSETS = [
   "./",
   "index.html",
@@ -118,12 +118,15 @@ const ASSETS = [
   "cards-foto/b04.webp",
   "cards-foto/b05.webp",
   "cards-foto/b06.webp",
+  "cards-foto/b07.webp",
   "cards-foto/b08.webp",
+  "cards-foto/b09.webp",
   "cards-foto/b10.webp",
   "cards-foto/b11.webp",
   "cards-foto/b12.webp",
   "cards-foto/b14.webp",
   "cards-foto/b15.webp",
+  "cards-foto/b16.webp",
   "cards-foto/b17.webp",
   "sprites/cards-tegneserie.webp",
   "sprites/photos-tegneserie.webp",
@@ -374,9 +377,11 @@ const ASSETS = [
   "pictures-tegneserie/b05.webp",
   "pictures-foto/b06.webp",
   "pictures-tegneserie/b06.webp",
+  "pictures-foto/b07.webp",
   "pictures-tegneserie/b07.webp",
   "pictures-foto/b08.webp",
   "pictures-tegneserie/b08.webp",
+  "pictures-foto/b09.webp",
   "pictures-tegneserie/b09.webp",
   "pictures-foto/b10.webp",
   "pictures-tegneserie/b10.webp",
@@ -388,6 +393,7 @@ const ASSETS = [
   "pictures-tegneserie/b14.webp",
   "pictures-foto/b15.webp",
   "pictures-tegneserie/b15.webp",
+  "pictures-foto/b16.webp",
   "pictures-tegneserie/b16.webp",
   "pictures-foto/b17.webp",
   "pictures-tegneserie/b17.webp"
