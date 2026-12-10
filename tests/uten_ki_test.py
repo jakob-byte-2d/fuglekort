@@ -1,6 +1,7 @@
 """KI-illustrasjonene er fjernet fra appen (9. desember 2026): de kan ikke velges i Innstillinger eller i fullskjerm, og
-filene er borte. Et lagret KI-valg slettes, så standarden (Fotografier) gjelder. Dyrekortene uten fotografi viser
-illustrasjonen med Fotografier valgt.
+filene er borte. Et lagret KI-valg slettes, så standarden (Fotografier) gjelder. Et kort uten fotografi viser
+illustrasjonen med Fotografier valgt. Fra 10. desember 2026 har alle dyrekortene fotografi, så testen tar bort
+fotografiet til b16 Stålorm i en kopi av siden for å prøve det, og sjekker at det ekte b16 viser fotografiet.
 Run from the repo after python3 build.py:   python3 tests/uten_ki_test.py [MAPPE_FOR_SKJERMBILDER]
 """
 import asyncio, json, subprocess, sys, pathlib
@@ -27,9 +28,14 @@ def lager(**x):
     d.update(x); return d
 
 
-async def side(b, ls, hash=''):
+async def side(b, ls, hash='', uten_foto=None):
     ctx = await b.new_context(viewport={'width': 390, 'height': 800}, device_scale_factor=2, has_touch=True, is_mobile=True, service_workers='block')
     await ctx.route('https://qfustbltxgbpwsntcrpd.supabase.co/**', lambda r: r.abort())
+    if uten_foto:                                          # the page as if this card had no photograph
+        side_html = (ROT / 'docs' / 'index.html').read_text(encoding='utf-8')
+        bort = f',"bildeFoto":"cards-foto/{uten_foto}.webp"'
+        assert bort in side_html, bort
+        await ctx.route(URL, lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=side_html.replace(bort, '')))
     await ctx.add_init_script("if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.clear();"
                               + ''.join(f'localStorage.setItem({json.dumps(k)}, {json.dumps(v)});' for k, v in ls.items()) + '}')
     pg = await ctx.new_page(); js = []
@@ -102,9 +108,14 @@ async def main():
             sjekk('ingen JS-feil', not js, js); await ctx.close()
 
             print('=== dyrekortene: illustrasjonen der fotografi mangler, ingen KI')
-            ctx, pg, js = await side(b, lager(), '#b16')
-            kort = await pg.evaluate("(() => [document.querySelector('.card.is-top .front img').alt.split(':')[1].split(',')[0].trim(), new URL(document.querySelector('.card.is-top .front img').src).pathname.replace(/^\\//, '')])()")
-            sjekk('Stålorm (uten fotografi) viser illustrasjonen med Fotografier valgt', kort == ['Stålorm', 'cards-tegneserie/b16.webp'], kort)
+            KORT = "(() => [document.querySelector('.card.is-top .front img').alt.split(':')[1].split(',')[0].trim(), new URL(document.querySelector('.card.is-top .front img').src).pathname.replace(/^\\//, '')])()"
+            ctx, pg, js0 = await side(b, lager(), '#b16')
+            kort = await pg.evaluate(KORT)
+            sjekk('Stålorm har fotografi (fra 10. desember 2026)', kort == ['Stålorm', 'cards-foto/b16.webp'], kort)
+            sjekk('ingen JS-feil', not js0, js0); await ctx.close()
+            ctx, pg, js = await side(b, lager(), '#b16', uten_foto='b16')
+            kort = await pg.evaluate(KORT)
+            sjekk('Stålorm uten fotografi viser illustrasjonen med Fotografier valgt', kort == ['Stålorm', 'cards-tegneserie/b16.webp'], kort)
             await apne_storbilde(pg)
             s = await pg.evaluate(STOR)
             sjekk('fullskjerm: Foto mangler, illustrasjonen vises, ingen naboer', s['synlige'] == ['foto', 'tegneserie'] and s['av'] == ['foto'] and s['vis'] == 'tegneserie'
