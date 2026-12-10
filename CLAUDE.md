@@ -35,7 +35,7 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
 - Mot de publiserte sidene: bare GET.
 - **Bildene på kortene:** Fotografier (standard) eller Illustrasjoner (id `tegneserie`). KI-illustrasjonene er fjernet
   fra appen (9. desember 2026): importen tar dem ikke med, og kortene har ikke feltet `bilde`. Et kort uten bilde i det
-  valgte settet viser det andre settet (dyrekortene b06–b17 viser illustrasjonen med Fotografier valgt).
+  valgte settet viser det andre settet (dyrekortene uten fotografi, b07, b09, b13 og b16, viser illustrasjonen med Fotografier valgt).
 - Ord: appen og kortstokken heter **Hagefugler**; den tegnede versjonen heter **Illustrasjoner**.
 
 ## Hvor ting ligger
