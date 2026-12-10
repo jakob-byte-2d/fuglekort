@@ -3407,7 +3407,7 @@ resEl.addEventListener('click', e => {
 
 /* ---- help: the two explanation cards ---- */
 const helpSheet = $('#helpSheet'), helpTrack = $('#helpTrack'), helpDots = $('#helpDots');
-const hjelpListe = () => ((foto() && DATA.hjelpFoto) || DATA.hjelp || []).filter(h => !/^b/.test(h.id) || APNE.size >= NBON);
+const hjelpListe = () => (foto() && DATA.hjelpFoto) || DATA.hjelp || [];   // with Fotografier: also the credits for the dyrekort (b00), for everyone
 function renderHelp() {
   const HJELP = hjelpListe().map(h => ({ ...h, navn: h.navn.replace(/bonuskort/i, 'dyrekort') }));   // the name read out; the picture is from Fuglekort-builder
   $('#openHelp').hidden = !HJELP.length;
