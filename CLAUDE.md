@@ -1,6 +1,6 @@
 # CLAUDE.md – fuglekort (appen Hagefugler)
 
-Appen **Hagefugler**: kortstokken med 73 hagefugler og 17 dyrekort, med registrering, Hagefugltelling, ledertavle,
+Appen **Hagefugler**: kortstokken med 73 hagefugler og 16 dyrekort, med registrering, Hagefugltelling, ledertavle,
 titler og glinskort. Hele appen er én fil, `src/app.html`, som `build.py` bygger til `docs/` (GitHub Pages,
 https://jakob-byte-2d.github.io/fuglekort/). Play-versjonen (TWA, pakkenavn `no.fuglekort.hagefugler`) ligger på
 fuglekort.no/app/, med en kopi på hagefugler.no/app/. Alt er på norsk (bokmål). README.md har detaljene; denne fila er
@@ -33,9 +33,11 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
 - **PWABuilder-pakken** har signeringsnøkkelen og passordene: aldri vis eller gjenta dem, og ikke rør nøkkelen.
 - Ikke tegn merkelogoer (Google Play, Vipps …) for hånd. Ikke skriv Jakobs hjemmeadresse på offentlige sider.
 - Mot de publiserte sidene: bare GET.
+- **Fjernede kort:** b13 Krattspissmus ble tatt ut 10. desember 2026 (numrene b14–b17 står). Et kort som
+  forsvinner fra `cards.json`, må appen tåle hos dem som har det: `tests/fjernet_dyrekort_test.py`.
 - **Bildene på kortene:** Fotografier (standard) eller Illustrasjoner (id `tegneserie`). KI-illustrasjonene er fjernet
   fra appen (9. desember 2026): importen tar dem ikke med, og kortene har ikke feltet `bilde`. Et kort uten bilde i det
-  valgte settet viser det andre settet (dyrekortene uten fotografi, b07, b09, b13 og b16, viser illustrasjonen med Fotografier valgt).
+  valgte settet viser det andre settet (dyrekortene uten fotografi, b07, b09 og b16, viser illustrasjonen med Fotografier valgt).
 - Ord: appen og kortstokken heter **Hagefugler**; den tegnede versjonen heter **Illustrasjoner**.
 
 ## Hvor ting ligger
