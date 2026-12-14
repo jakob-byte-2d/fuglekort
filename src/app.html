@@ -1081,6 +1081,16 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .btn.big{width:100%;margin-top:16px;padding:14px;font-size:16px;border-radius:14px}
 .tsok{margin-top:14px}
 .tsok input{height:44px;font-size:16px}
+/* a count happens in Telleliste (from 14 Dec 2026): the title with «Slik teller du», the same strip as on the deck (the
+   clock, the species, Kortstokken and Avslutt) and the search stay at the top while the list scrolls */
+.tl-topp{padding-bottom:10px}
+.tl-topp .tsok{margin-top:10px}
+.listebar{margin-top:6px;box-shadow:none}
+/* «Slik teller du»: how to count, in the question box */
+.dlg-kort:has(.tl-hjelp){max-height:100%;overflow:auto}
+.dlg-tekst .tl-hjelp .varsel{margin:0 0 12px;font-size:14px;color:var(--warn-ink)}
+.dlg-tekst .tl-hjelp .lead{margin:0;font-size:15px;color:var(--ink)}
+.dlg-tekst .tl-hjelp .cap{margin:12px 0 0;font-size:13px}
 .tliste{list-style:none;margin:10px -8px 0;padding:0}
 .tliste li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:14px}
 .tliste li.har{background:color-mix(in srgb, var(--gold) 13%, transparent)}
@@ -1489,14 +1499,23 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 </section>
 
 
-<section class="sheet stats" id="listeSheet" role="dialog" aria-modal="true" aria-labelledby="listeTitle">
-  <div class="s-head">
-    <h2 id="listeTitle">Telleliste</h2>
-    <button class="textbtn" id="closeListe">Ferdig</button>
-  </div>
-  <div class="qbox tsok">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
-    <input id="lq" type="search" placeholder="Finn art" autocomplete="off" enterkeyhint="search" aria-label="Finn art i telleliste">
+<section class="sheet stats med-topp" id="listeSheet" role="dialog" aria-modal="true" aria-labelledby="listeTitle">
+  <div class="s-topp tl-topp">
+    <div class="s-head">
+      <h2 id="listeTitle">Telleliste</h2>
+      <button class="textbtn" id="tlHjelp" aria-haspopup="dialog">Slik teller du</button>
+    </div>
+    <div class="tellebar listebar" id="listebar" role="region" aria-label="Hagefugltelling pågår">
+      <span class="rec" aria-hidden="true"></span>
+      <div class="tb-t"><b id="lTid" role="timer">0:00</b><span id="lInfo"></span></div>
+      <button class="tb-btn" id="lKort">Kortstokken</button>
+      <button class="tb-btn pri" id="lSlutt">Avslutt</button>
+      <p class="tb-varsel" id="lVarsel" hidden></p>
+    </div>
+    <div class="qbox tsok">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
+      <input id="lq" type="search" placeholder="Finn art" autocomplete="off" enterkeyhint="search" aria-label="Finn art i telleliste">
+    </div>
   </div>
   <ul class="tliste" id="tliste"></ul>
 </section>
@@ -3153,7 +3172,7 @@ document.addEventListener('keydown', e => {
   if (festAapen) { if (e.key === 'Escape') { e.preventDefault(); lukkFest(); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); festTrykk(); } return; }
   if (openSheet && openSheet.id === 'introSheet') { if (e.key === 'Escape') { e.preventDefault(); introEsc(); } return; }
   if (e.target.closest('input, textarea')) { if (e.key === 'Escape') closeSheets(); return; }
-  if (openSheet) { if (e.key === 'Escape') { if (artVis && openSheet.id === 'statsSheet') lukkArt(); else if (profilVis && openSheet === tavleSheet) lukkProfil(); else closeSheets(); } return; }
+  if (openSheet) { if (e.key === 'Escape') { if (artVis && openSheet.id === 'statsSheet') lukkArt(); else if (profilVis && openSheet === tavleSheet) lukkProfil(); else if (openSheet === sumSheet) lukkSum(); else closeSheets(); } return; }
   if (e.key === 'ArrowRight') { e.preventDefault(); stopRiffle(); go(1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); stopRiffle(); go(-1); }
   else if (e.key === 'Escape') { stopRiffle(); }
@@ -3904,24 +3923,28 @@ const sumAv = v => { const ks = Object.keys(v.arter), e = egneAv(v); return { ar
 const sorterte = v => Object.keys(v.arter).map(k => ({ k, navn: NAVN[k], n: v.arter[k] })).sort((a, b) => kol.compare(a.navn, b.navn));
 
 let tellTimer = 0, timeVarslet = false;
+/* the strip on the deck (#tellebar) and the same strip at the top of Telleliste (#listebar) */
+const listebar = $('#listebar');
 function paintTell() {
   const a = Tell.aktiv();
   document.body.classList.toggle('telling', !!a);
   tellebar.hidden = !a; teller.hidden = !a;
-  if (!a) { clearInterval(tellTimer); tellTimer = 0; return; }
+  if (!a) { clearInterval(tellTimer); tellTimer = 0; if (openSheet === listeSheet) closeSheets(true); return; }   // ended (also on another device)
   if (!tellTimer) tellTimer = setInterval(tikk, 1000);
   tikk();
-  const { arter, ind } = sumAv(a);
-  $('#tInfo').textContent = arter ? flertall(arter, 'art', 'arter') : 'ingen talt';
-  $('#tInfo').title = arter ? `${flertall(arter, 'art', 'arter')}, ${flertall(ind, 'individ', 'individer')}` : '';
-  const tv = ikkeHelgVarsel(false); $('#tVarsel').textContent = tv; $('#tVarsel').hidden = !tv;   // not Hagefugltellingen
+  const { arter, ind } = sumAv(a), tv = ikkeHelgVarsel(false);   // tv: not Hagefugltellingen
+  ['#tInfo', '#lInfo'].forEach(id => {
+    $(id).textContent = arter ? flertall(arter, 'art', 'arter') : 'ingen talt';
+    $(id).title = arter ? `${flertall(arter, 'art', 'arter')}, ${flertall(ind, 'individ', 'individer')}` : '';
+  });
+  ['#tVarsel', '#lVarsel'].forEach(id => { $(id).textContent = tv; $(id).hidden = !tv; });
   paintTeller();
 }
 function tikk() {
   const a = Tell.aktiv(); if (!a) return;
   const ms = Date.now() - a.start, time = ms >= 3600000;
-  $('#tTid').textContent = tidTekst(ms);
-  tellebar.classList.toggle('time', time);
+  $('#tTid').textContent = $('#lTid').textContent = tidTekst(ms);
+  tellebar.classList.toggle('time', time); listebar.classList.toggle('time', time);
   if (time && !timeVarslet) { timeVarslet = true; if (ms < 3600000 + 5000) si('Én time er gått. Du kan avslutte når du vil.'); }
 }
 /* the counter under the deck belongs to the card on top */
@@ -3961,21 +3984,24 @@ function ikkeHelgVarsel(lang) {
   return `Ikke Hagefugltellingen nå · for moro skyld${enkel ? '' : gir === 'neste' ? `, ${fmtFro(FRO.tellingNeste)} frø` : ', ingen frø i dag'}`;
 }
 /* ---- Hagefugltelling: its own sheet from the menu (until 15 Nov 2026 the tab Telling in Min fugleliste): the warning
-   outside the count weekend, how to count, BirdLife Norge and the next date, the area and «Start telling» (or «Tilbake
-   til tellingen» while counting), and the counts done, which open the summary ---- */
+   outside the count weekend, how to count, BirdLife Norge and the next date, the area and «Start telling», and the
+   counts done, which open the summary. While counting, the menu goes straight to Telleliste (from 14 Dec 2026);
+   «Tilbake til tellingen» is only seen if a count starts on another device while the sheet is open ---- */
 const tellSheet = $('#tellSheet'), tellBody = $('#tellBody');
+/* how to count: on the start page, and in «Slik teller du» at the top of Telleliste */
+const tellHjelpHtml = () => `
+      <p class="lead tl-lead">For hver art teller du det høyeste antallet du ser <b>samtidig</b>, ikke alle du ser i løpet av tellingen.</p>
+      <ul class="fakta">
+        <li>Tell gjerne i minst én time. Klokka går øverst mens du teller.</li>
+        <li>Du teller i telleliste: trykk + ved arten, eller skriv inn tallet. Vil du heller bla i kortene, trykker du Kortstokken og teller under kortet.</li>
+        <li>Når du avslutter, får du tallene i samme rekkefølge som skjemaet på Fuglevennen.no, og alle artene du har talt får en observasjonsdag.</li>
+      </ul>
+      <p class="cap tl-birdlife">Hagefugltellingen arrangeres av BirdLife Norge hvert år siste helga i januar. ${helgSetning()} Tallene sendes inn på <a href="https://www.fuglevennen.no/" target="_blank" rel="noopener">Fuglevennen.no</a>.</p>`;
 function tellingHtml() {
   const aktivT = Tell.aktiv(), ferdigeT = Tell.ferdige();
   return `
     <div class="s-sec tl-sek">
-      ${(v => (v ? `<p class="varsel tl-varsel">${v}</p>` : ''))(ikkeHelgVarsel(true))}
-      <p class="lead tl-lead">For hver art teller du det høyeste antallet du ser <b>samtidig</b>, ikke alle du ser i løpet av tellingen.</p>
-      <ul class="fakta">
-        <li>Tell gjerne i minst én time. Klokka går øverst mens du teller.</li>
-        <li>Bla til kortet og trykk +, eller åpne telleliste for å finne arten raskt. Du kan også skrive inn tallet.</li>
-        <li>Når du avslutter, får du tallene i samme rekkefølge som skjemaet på Fuglevennen.no, og alle artene du har talt får en observasjonsdag.</li>
-      </ul>
-      <p class="cap tl-birdlife">Hagefugltellingen arrangeres av BirdLife Norge hvert år siste helga i januar. ${helgSetning()} Tallene sendes inn på <a href="https://www.fuglevennen.no/" target="_blank" rel="noopener">Fuglevennen.no</a>.</p>
+      ${(v => (v ? `<p class="varsel tl-varsel">${v}</p>` : ''))(ikkeHelgVarsel(true))}${tellHjelpHtml()}
       ${aktivT ? '<button class="btn pri big" id="goTell">Tilbake til tellingen</button>'
         : `<label class="felt">Område (valgfritt)<input id="tOmrade" maxlength="80" autocomplete="off" enterkeyhint="go" placeholder="f.eks. Hagen hjemme" value="${esc(lsGet(brukerNokkel('hagefugler:omrade')) || '')}"></label>
       <button class="btn pri big" id="tStart">Start telling</button>`}
@@ -3987,31 +4013,44 @@ function renderTelling() {
   tellBody.innerHTML = tellingHtml();
   const g = $('#tOmrade'); if (g && f) { g.value = v; if (fokus) g.focus(); }
 }
-function openTelling() { showSheet(tellSheet); renderTelling(); tellSheet.scrollTop = 0; setTimeout(() => $('#closeTell').focus(), 60); }
+/* the menu, the task «Tell» and the notification: the start page, or Telleliste while a count is going on */
+function openTelling() {
+  if (Tell.aktiv()) { openListe(); return; }
+  showSheet(tellSheet); renderTelling(); tellSheet.scrollTop = 0; setTimeout(() => $('#closeTell').focus(), 60);
+}
 $('#closeTell').addEventListener('click', () => closeSheets());
 tellBody.addEventListener('click', e => {
   const tl = e.target.closest('[data-tid]');
   if (tl) { openSum(tl.dataset.tid); return; }
   if (e.target.id === 'tStart') { startTelling(); return; }
-  if (e.target.id === 'goTell') closeSheets();
+  if (e.target.id === 'goTell') openListe();
 });
 tellBody.addEventListener('keydown', e => { if (e.target.id === 'tOmrade' && e.key === 'Enter') { e.preventDefault(); startTelling(); } });   // Enter in the area starts too
-/* «Start telling» (Hagefugltelling) starts the count at once, with the area; the life list's mode ends first. The
-   sheet says how to count, so there is no window of its own */
+/* «Start telling» (Hagefugltelling) starts the count at once, with the area, and opens Telleliste (from 14 Dec 2026;
+   before, the deck); the life list's mode ends first. The start page says how to count, so there is no window of its own */
 function startTelling() {
-  if (Tell.aktiv()) { closeSheets(); return; }
+  if (Tell.aktiv()) { openListe(); return; }
   const inp = $('#tOmrade'), omrade = (inp ? inp.value : '').trim().slice(0, 80);
   if (forModus) avsluttForModus(false);
   lsSet(brukerNokkel('hagefugler:omrade'), omrade);
   timeVarslet = false;
   Tell.start(omrade);
-  closeSheets(true);
-  si('Tellingen er i gang. Bla til arten og trykk +, eller åpne telleliste.');
+  openListe();
+  si('Tellingen er i gang. Trykk + ved artene du ser, eller trykk Kortstokken for å telle på kortene.');
+}
+/* «Slik teller du» at the top of Telleliste: the same as on the start page, in the question box */
+function visTellHjelp() {
+  const v = ikkeHelgVarsel(true);
+  sporsmal({ tittel: 'Slik teller du', tekst: `<div class="tl-hjelp">${v ? `<p class="varsel">${v}</p>` : ''}${tellHjelpHtml()}</div>`, knapper: [{ tekst: 'OK', pri: true }] });
 }
 
-/* the list: every species with its own counter, the commonest garden birds first, ekorn on top */
+/* the list: every species with its own counter, the commonest garden birds first, ekorn on top. Where a count happens
+   (from 14 Dec 2026): at the top «Slik teller du» and the strip with the clock, Kortstokken and Avslutt */
 const tlisteEl = $('#tliste'), lq = $('#lq');
-function openListe() { lq.value = ''; renderListe(); showSheet(listeSheet); listeSheet.scrollTop = 0; setTimeout(() => $('#closeListe').focus(), 60); }
+function openListe() {
+  if (!Tell.aktiv()) return;
+  lq.value = ''; renderListe(); showSheet(listeSheet); listeSheet.scrollTop = 0; setTimeout(() => $('#lKort').focus(), 60);
+}
 function renderListe() {
   const q = norm(lq.value.trim()).s;
   const forst = c => Object.values(ALIAS).includes(c.key);      // f.eks. ekorn: øverst som før, nå med eget kort
@@ -4112,12 +4151,19 @@ $('#dlg').addEventListener('keydown', e => {                   // Enter in the n
   if (e.target.id === 'egNavn') { e.preventDefault(); const a = $('#egAntall'); a.focus(); a.select(); }
   else if (e.target.id === 'egAntall') { e.preventDefault(); $('#dlgKnapper .btn.pri').click(); }
 });
-$('#closeListe').addEventListener('click', () => closeSheets());
 $('#tListe').addEventListener('click', openListe);
+$('#tlHjelp').addEventListener('click', visTellHjelp);
+$('#lKort').addEventListener('click', () => {                 // to the deck, with the counter under the card
+  closeSheets(true); $('#tListe').focus();
+  si('Kortstokken. Bla til arten og trykk + under kortet. Telleliste tar deg tilbake til lista.');
+});
+$('#lSlutt').addEventListener('click', () => openSum(Tell.aktivId(), true));
 
 /* the summary: species in the same (alphabetical) order as the form on Fuglevennen.no */
-let sumId = null;
-function openSum(id) { if (!id || !Tell.data[id]) return; sumId = id; renderSum(); showSheet(sumSheet); sumSheet.scrollTop = 0; setTimeout(() => $('#closeSum').focus(), 60); }
+let sumId = null, sumFraListe = false;   // sumFraListe: Avslutt in Telleliste, so going on with the count goes back there
+function openSum(id, fraListe = false) { if (!id || !Tell.data[id]) return; sumId = id; sumFraListe = fraListe; renderSum(); showSheet(sumSheet); sumSheet.scrollTop = 0; setTimeout(() => $('#closeSum').focus(), 60); }
+/* «Fortsett tellingen», Lukk, Esc and the back button in the summary: back where the count was (Telleliste or the deck) */
+function lukkSum() { if (sumFraListe && Tell.aktiv() && Tell.aktivId() === sumId) openListe(); else closeSheets(); }
 function renderSum() {
   const v = Tell.data[sumId];
   if (!v) { if (openSheet === sumSheet) closeSheets(); return; }
@@ -4180,7 +4226,7 @@ function avsluttTelling() {
 }
 sumSheet.addEventListener('click', async e => {
   const id = e.target.id, v = Tell.data[sumId];
-  if (id === 'closeSum' || id === 'sumFortsett') closeSheets();
+  if (id === 'closeSum' || id === 'sumFortsett') lukkSum();
   else if (id === 'sumAvslutt') avsluttTelling();
   else if (id === 'sumAvbryt') { Tell.slett(sumId); closeSheets(true); si('Tellingen er avbrutt.'); }
   else if (id === 'sumSlett') {
@@ -5226,6 +5272,7 @@ function lukkOverste() {
   if (openSheet === tavleSheet && profilVis) { lukkProfil(); return; }
   if (openSheet === butikkSheet && butikkVelg) { butikkVelg = null; renderButikk(); return; }
   if (openSheet && openSheet.id === 'introSheet') { introEsc(); return; }   // the same as Esc there
+  if (openSheet === sumSheet) { lukkSum(); return; }
   if (openSheet) closeSheets();
 }
 let tilbakeVakt = false, tilbakeEgen = false, tilbakeT = null, synkT = null;
@@ -6957,6 +7004,7 @@ sync();
 announce();
 setTimeout(warm, 600);
 paintTell();
+if (Tell.aktiv() && !hashNr && !hashBonus) openListe();   // opened again in the middle of a count: Telleliste (not with a link to a card)
 Store.connectRemote();
 Tell.connectRemote();
 Vist.connectRemote();

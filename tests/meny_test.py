@@ -1,5 +1,6 @@
 """The menu at the top right: Profil first (the sheet Profil, before «Min fugleliste», on the tab Profil, also in the
-simple version and for children), Ledertavle (its own sheet, on Totalt each time), Hagefugltelling (its own sheet; «Pågår» while counting), then Søk etter fugl, Livslisten, Om kortene, Slik virker appen, «Få kortene i postkassen» (opens
+simple version and for children), Ledertavle (its own sheet, on Totalt each time), Hagefugltelling (its own sheet; «Pågår» while counting, and then
+it goes straight to Telleliste), then Søk etter fugl, Livslisten, Om kortene, Slik virker appen, «Få kortene i postkassen» (opens
 https://hagefugler.no/#bestill; not for the user type «Barn») and Innstillinger.
 Run from the repo after python3 build.py:   python3 tests/meny_test.py [MAPPE_FOR_SKJERMBILDER]
 """
@@ -77,11 +78,13 @@ async def main():
                 if BILDER and navn == 'vanlig bruker': await pg.screenshot(path=str(BILDER / 'telling_meny.png'))
                 await pg.evaluate("document.querySelector('#tOmrade').focus(); document.querySelector('#tOmrade').value = 'Hytta'")
                 await pg.keyboard.press('Enter'); await pg.wait_for_timeout(700)
-                r = await pg.evaluate("[!document.querySelector('.sheet.on'), !document.querySelector('#tellebar').hidden]")
-                sjekk('   Enter i Område starter tellingen og lukker vinduet', r == [True, True], r)
+                r = await pg.evaluate("[(document.querySelector('.sheet.on') || {}).id, !document.querySelector('#tellebar').hidden]")
+                sjekk('   Enter i Område starter tellingen og åpner telleliste', r == ['listeSheet', True], r)
+                await pg.evaluate("document.querySelector('#lKort').click()"); await pg.wait_for_timeout(500)
                 pa, r = await telling(pg)
-                sjekk('   mens den pågår: «Pågår» i menyen, og «Tilbake til tellingen»', pa and r[0] and not r[2] and await pg.evaluate("(document.querySelector('#goTell') || {}).textContent") == 'Tilbake til tellingen', [pa, r])
-                await pg.evaluate("document.querySelector('#closeTell').click()"); await pg.wait_for_timeout(500)
+                l = await pg.evaluate("[document.querySelector('#listeSheet').classList.contains('on'), document.activeElement && document.activeElement.id]")
+                sjekk('   mens den pågår: «Pågår» i menyen, og Hagefugltelling går rett til telleliste', pa and not r[0] and l == [True, 'lKort'], [pa, r, l])
+                await pg.evaluate("document.querySelector('#lKort').click()"); await pg.wait_for_timeout(500)
                 if 'Få kortene i postkassen' in vent:
                     await meny(pg)
                     await pg.evaluate("document.querySelector('#openPost').click()"); await pg.wait_for_timeout(400)
