@@ -1,9 +1,9 @@
 """The task «Gjennomfør en hagefugltelling»: first in the list (and on «Kom i gang» in the introduction), done by a
 finished count of at least an hour (not by one of 30 minutes), showing 75 000 seeds (they come from Tellekorps; the
 task gives none of its own), the button «Tell» goes to the Telling tab, which says how to count and starts the count
-at once (no window of its own); the strip «Neste oppdrag» shows it first from 1 January until Hagefugltellingen's
+at once (no window of its own) in Telleliste (from 14 December 2026; while counting, the menu goes straight there); the strip «Neste oppdrag» shows it first from 1 January until Hagefugltellingen's
 weekend is over (the small tasks first the rest of the year); BirdLife Norge named in the Telling tab and the summary,
-with the next weekend, and a warning there and in the count bar when it is not Hagefugltellingen; the introduction: a card on Hagefugltellingen, «Frøbutikken», all the tasks without a sum; the help card «Om kortene» says «Hagefugler». The seeds of the counts: the
+with the next weekend, and a warning there, in «Slik teller du» and in the count bars (Telleliste and the deck) when it is not Hagefugltellingen; the introduction: a card on Hagefugltellingen, «Frøbutikken», all the tasks without a sum; the help card «Om kortene» says «Hagefugler». The seeds of the counts: the
 first good count (an hour or more, with species) in Hagefugltellingen's weekend (the last Saturday of January and the
 Sunday) 75 000 via Tellekorps, once a year, and the task is done; counts started before 15 November 2026 keep the old
 rule (the year's first good count, any day); every other good count 3 000 (at most one a day, not the day of
@@ -101,13 +101,14 @@ async def main():
             if BILDER: await pg.screenshot(path=str(BILDER / 'oppdrag_start.png'))
             await pg.evaluate("document.querySelector('#tOmrade').value = 'Hagen hjemme'; document.querySelector('#tStart').click()"); await pg.wait_for_timeout(800)
             ig = await pg.evaluate("""(() => { const t = JSON.parse(localStorage.getItem('hagefugler:tellinger:v1') || '{}'), a = Object.values(t).find(v => !v.slutt);
-                return [!!a, a && a.omrade, localStorage.getItem('hagefugler:omrade'), !!document.querySelector('.sheet.on'), !document.querySelector('#tTid').closest('[hidden]')]; })()""")
-            sjekk('«Start telling» starter tellingen med en gang: området lagret, vinduet lukket, klokka går', ig == [True, 'Hagen hjemme', 'Hagen hjemme', False, True], ig)
+                return [!!a, a && a.omrade, localStorage.getItem('hagefugler:omrade'), (document.querySelector('.sheet.on') || {}).id, !document.querySelector('#tTid').closest('[hidden]')]; })()""")
+            sjekk('«Start telling» starter tellingen med en gang: området lagret, telleliste åpnes, klokka går', ig == [True, 'Hagen hjemme', 'Hagen hjemme', 'listeSheet', True], ig)
+            await pg.evaluate("document.querySelector('#lKort').click()"); await pg.wait_for_timeout(500)
             await pg.evaluate("document.querySelector('#openMeny').click()"); await pg.wait_for_timeout(300); await pg.evaluate("document.querySelector('#openTelling').click()"); await pg.wait_for_timeout(600)
-            gt = await pg.evaluate("[(document.querySelector('#goTell') || {}).textContent, !!document.querySelector('#tStart'), !!document.querySelector('#tOmrade')]")
-            sjekk('   mens den pågår: «Tilbake til tellingen» i Hagefugltelling', gt == ['Tilbake til tellingen', False, False], gt)
-            await pg.evaluate("document.querySelector('#goTell').click()"); await pg.wait_for_timeout(500)
-            sjekk('   som lukker vinduet', not await pg.evaluate("!!document.querySelector('.sheet.on')"))
+            gt = await pg.evaluate("[(document.querySelector('.sheet.on') || {}).id, document.querySelector('#tellSheet').classList.contains('on')]")
+            sjekk('   mens den pågår: Hagefugltelling går rett til telleliste', gt == ['listeSheet', False], gt)
+            await pg.evaluate("document.querySelector('#lKort').click()"); await pg.wait_for_timeout(500)
+            sjekk('   og Kortstokken lukker den', not await pg.evaluate("!!document.querySelector('.sheet.on')"))
             await pg.evaluate("document.querySelector('#openMeny').click()"); await pg.wait_for_timeout(300)
             pa = await pg.evaluate("[!document.querySelector('#tellPagar').hidden, document.querySelector('#openTelling').textContent]")
             sjekk('   og «Pågår» ved Hagefugltelling i menyen', pa == [True, 'HagefugltellingPågår'], pa)
@@ -133,13 +134,13 @@ async def main():
                 sjekk(f'{navn}{": «" + vent + "»" if vent else ""}', v == vent, v)
                 if BILDER and vent == V3000: await pg.screenshot(path=str(BILDER / 'telling_varsel.png'))
                 await pg.evaluate("document.querySelector('#tStart').click()"); await pg.wait_for_timeout(800)
-                l = await pg.evaluate("(() => { const e = document.querySelector('#tVarsel'); return e.hidden ? '' : e.textContent.replace(/ /g, ' '); })()")
-                sjekk(f'   mens du teller: {"«" + linje + "»" if linje else "ingen linje"}', l == linje, l)
+                l = await pg.evaluate("['#tVarsel', '#lVarsel'].map(id => { const e = document.querySelector(id); return e.hidden ? '' : e.textContent.replace(/ /g, ' '); })")
+                sjekk(f'   mens du teller: {"«" + linje + "»" if linje else "ingen linje"} (i telleliste og på kortstokken)', l == [linje, linje], l)
                 if BILDER and linje.endswith('3 000 frø'): await pg.screenshot(path=str(BILDER / 'telling_varsel_teller.png'))
-                if vent:
-                    await pg.evaluate("document.querySelector('#openMeny').click()"); await pg.wait_for_timeout(300); await pg.evaluate("document.querySelector('#openTelling').click()"); await pg.wait_for_timeout(600)
-                    v2 = await pg.evaluate("((document.querySelector('#tellBody .tl-varsel') || {}).textContent || '').replace(/ /g, ' ')")
-                    sjekk('   og i Hagefugltelling mens du teller', v2 == vent, v2)
+                await pg.evaluate("document.querySelector('#tlHjelp').click()"); await pg.wait_for_timeout(400)
+                v2 = await pg.evaluate("[document.querySelector('#dlgT').textContent, ((document.querySelector('#dlgTekst .varsel') || {}).textContent || '').replace(/ /g, ' ')]")
+                sjekk(f'   og i «Slik teller du» mens du teller{"" if vent else ": ingen boks"}', v2 == ['Slik teller du', vent], v2)
+                await pg.evaluate("document.querySelector('#dlgKnapper .btn').click()"); await pg.wait_for_timeout(300)
                 sjekk('   ingen JS-feil', not js, js); await ctx.close()
 
             print('=== januar og 16. februar: stripa')

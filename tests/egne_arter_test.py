@@ -121,7 +121,7 @@ async def main():
             await pg.reload(wait_until='networkidle'); await pg.wait_for_timeout(1200)
             await pg.evaluate("document.querySelector('#tListe').click()"); await pg.wait_for_timeout(500)
             sjekk('etter omstart: de egne artene står', (await liste(pg))['egne'] == [['Lappspurv', '2', True], ['Snøspurv', '12', True]], await liste(pg))
-            await pg.evaluate("document.querySelector('#closeListe').click()"); await pg.wait_for_timeout(400)
+            await pg.evaluate("document.querySelector('#lKort').click()"); await pg.wait_for_timeout(400)
             # the summary, and ending the count
             await pg.evaluate("document.querySelector('#tSlutt').click()"); await pg.wait_for_timeout(500)
             r = await pg.evaluate("""[[...document.querySelectorAll('#sumBody .skjema:not(.egne) li')].map(li => li.textContent), [...document.querySelectorAll('#sumBody .skjema.egne li')].map(li => li.textContent),
