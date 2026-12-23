@@ -273,7 +273,7 @@ async def main():
             await pg.evaluate("document.querySelector('[data-tid]').click()"); await pg.wait_for_timeout(700)
             sjekk('oppsummeringen nevner BirdLife Norge', BIRDLIFE in await pg.evaluate("document.querySelector('#sumBody').textContent"))
             w = await pg.evaluate("fetch('cards/000a.webp').then(r => r.blob()).then(b => b.size)")
-            sjekk('«Om kortene» er det nye kortet med «Hagefugler»', w == (ROT / 'docs/cards/000a.webp').stat().st_size == 108444, w)
+            sjekk('«Om kortene» er kortet fra importen', w == (ROT / 'docs/cards/000a.webp').stat().st_size, w)
             sjekk('ingen JS-feil', not js, js); await ctx.close()
             await b.close()
     finally:

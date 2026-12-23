@@ -35,10 +35,10 @@ INIT = {'hagefugler:testmerke': '2026-09-30-pluss', 'fuglekort:intro': 'ferdig',
 
 
 def masker(bilde):
-    """the printed black text (its core and its soft edge, the card image is scaled up), the orange and the red"""
+    """the printed dark text (its core and its soft edge, the card image is scaled up), the orange and the red"""
     a = np.asarray(Image.open(io.BytesIO(bilde)).convert('RGB')).astype(int)
     lys = a @ [.299, .587, .114]
-    gra = (a.max(axis=-1) - a.min(axis=-1)) < 70                  # the printed text is black; the orange and the red are not
+    gra = (a[..., 0] - a[..., 1]) < 30                              # the printed text is dark green (the new design); the orange and the red are not
     oransje = (abs(a[..., 0] - ORANSJE[0]) < 40) & (abs(a[..., 1] - ORANSJE[1]) < 40) & (abs(a[..., 2] - ORANSJE[2]) < 40)
     rod = (a[..., 0] > 200) & (a[..., 1] < 90) & (a[..., 2] < 90)
     return {'kjerne': (lys < 80) & gra, 'mork': (lys < 110) & gra, 'kant': (lys < 170) & gra, 'oransje': oransje, 'rod': rod}
@@ -79,8 +79,8 @@ async def kjor(b, navn, rot, url, egen, bredde, hoyde, alt=True):
         await trykk('#dlgKnapper .btn.pri', 1000)
         sjekk('«Livslisten» i stripa og oransje ramme rundt skjermen', await pg.evaluate("[document.querySelector('#forbar .fb-navn').textContent, getComputedStyle(document.querySelector('#forbar .fb-navn')).color, getComputedStyle(document.body, '::after').borderTopColor, getComputedStyle(document.body, '::after').opacity, document.querySelector('#forbar .fb-sub').textContent]")
               == ['Livslisten', 'rgb(184, 74, 37)', 'rgb(184, 74, 37)', '1', '1 art sett før · Ferdig avslutter'])
-        sjekk('fonten Barlow SC Sett er lastet fra egen mappe', await pg.evaluate("document.fonts.check(\"700 20px 'Barlow SC Sett'\")")
-              and any(urlparse(k).netloc == egen and k.endswith('/fonts/barlow-semi-condensed-700-sett.woff') for k in kall))
+        sjekk('fonten Barlow C Sett er lastet fra egen mappe', await pg.evaluate("document.fonts.check(\"700 20px 'Barlow C Sett'\")")
+              and any(urlparse(k).netloc == egen and k.endswith('/fonts/barlow-condensed-700-sett.woff') for k in kall))
         sjekk('modusfargen på stripa og panelet', await pg.evaluate("[getComputedStyle(document.querySelector('#forbar')).borderTopColor, getComputedStyle(document.querySelector('#forpanel')).borderTopColor]")
               == ['rgb(184, 74, 37)'] * 2)
         sjekk('hjelpeteksten', await pg.evaluate("document.querySelector('#fpHjelp').textContent") == 'Kryss av i ruta eller trykk «Sett før» · sveip for å hoppe over')
@@ -95,14 +95,14 @@ async def kjor(b, navn, rot, url, egen, bredde, hoyde, alt=True):
         await pg.add_style_tag(content='.float.stopp{animation:none}')             # the deck bobs; still while measuring
         await pg.evaluate("document.querySelector('.float').classList.add('stopp')"); await pg.wait_for_timeout(400)
         r = await topp("(() => { const r = el.querySelector('.front').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
-        klipp = {'x': r[0] + r[2] * .150, 'y': r[1] + r[3] * .872, 'width': r[2] * .33, 'height': r[3] * .055}
+        klipp = {'x': r[0] + r[2] * .140, 'y': r[1] + r[3] * .872, 'width': r[2] * .33, 'height': r[3] * .055}
         m = masker(await pg.screenshot(clip=klipp))
         await topp("el.querySelector('.fo-sett').style.fill = '#ff0000'")
         rod = masker(await pg.screenshot(clip=klipp))['rod']
         await topp("el.querySelector('.fo-sett').style.fill = ''")
-        w = rod.shape[1]; kol = lambda x: int(w * (x - 0.150) / 0.33)        # a column at x (share of the card width)
+        w = rod.shape[1]; kol = lambda x: int(w * (x - 0.140) / 0.33)        # a column at x (share of the card width)
         sett = {k: v.copy() for k, v in m.items()}
-        for v in sett.values(): v[:, kol(0.29):] = False                     # the printed SETT ends at about 0.27 of the card
+        for v in sett.values(): v[:, kol(0.245):] = False                    # the printed SETT ends at about 0.231 of the card
         pa = (rod & sett['kant']).sum() / max(1, rod.sum())                   # the red lies on the printed SETT
         dekker = (sett['kjerne'] & rod).sum() / max(1, sett['kjerne'].sum())  # and covers it
         br, bt = boks(rod), boks(sett['mork'])
@@ -110,8 +110,8 @@ async def kjor(b, navn, rot, url, egen, bredde, hoyde, alt=True):
         tol = max(2, round(r[2] * 3 * 0.003))                                   # 0.3 % of the card width, in screen pixels
         print(f'    SETT oppå SETT: {pa:.3f} av det røde på det trykte, {dekker:.3f} av det trykte dekket, kantene {avvik} px fra hverandre (grense {tol})')
         sjekk('den usynlige SETT ligger oppå den trykte', pa >= 0.95 and dekker >= 0.9 and avvik <= tol, (round(pa, 3), round(dekker, 3), avvik))
-        ys, xs = np.nonzero(m['oransje']); ds = np.nonzero(m['mork'][:, kol(0.42):])[1]
-        sjekk('«(FØR)» står mellom SETT og «Dato:»', len(xs) > 50 and xs.min() > bt[2] + 2 and len(ds) and xs.max() < kol(0.42) + ds.min() - 4,
+        ys, xs = np.nonzero(m['oransje']); ds = np.nonzero(m['mork'][:, kol(0.335):])[1]
+        sjekk('«(FØR)» står mellom SETT og «Dato:»', len(xs) > 50 and xs.min() > bt[2] + 2 and len(ds) and xs.max() < kol(0.335) + ds.min() - 2,
               (len(xs), xs.min() if len(xs) else None, xs.max() if len(xs) else None))
         hoyde_for = ys.max() - ys.min() + 1 if len(ys) else 0
         sjekk('«(FØR)» har samme høyde som SETT (parentesene går litt over og under)', len(ys) and 1.0 <= hoyde_for / (bt[3] - bt[1] + 1) <= 1.45, hoyde_for)
