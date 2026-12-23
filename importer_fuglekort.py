@@ -43,13 +43,20 @@ def finn_sett(fil):
     a = np.asarray(Image.open(fil).convert("RGB")).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     gronn = (g > r + 25) & (g > b) & (r < 90) & (g < 140)
-    ys, xs = np.nonzero(gronn[895:988, 35:135])
-    boks = [xs.min() + 35, ys.min() + 895, xs.max() + 35, ys.max() + 895]
+    omr = gronn[895:988, 35:135]
+    # bare ruta: den første sammenhengende bredden med grønt fra venstre (i det nye designet står «SETT» rett etter)
+    kol = omr.any(axis=0)
+    x0 = int(np.argmax(kol)); x1 = x0
+    while x1 + 1 < kol.size and kol[x1 + 1]:
+        x1 += 1
+    ys, xs = np.nonzero(omr[:, x0:x1 + 1])
+    boks = [x0 + 35, ys.min() + 895, x1 + 35, ys.max() + 895]
     mork = a.sum(axis=2) < 560
-    del2 = mork[930:995, 395:710]
+    # streken etter «Dato» (i det nye designet begynner den ved ca. 0,44 av bredden)
+    del2 = mork[930:995, 310:740]
     rad = int(np.argmax(del2.sum(axis=1)))
     xs2 = np.nonzero(del2[rad])[0]
-    linje = [xs2.min() + 395, rad + 930, xs2.max() + 395]
+    linje = [xs2.min() + 310, rad + 930, xs2.max() + 310]
     return boks, linje
 
 
