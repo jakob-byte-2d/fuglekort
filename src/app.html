@@ -2444,7 +2444,7 @@ function makeCard(i) {
       <button class="ctl sett-hit" data-act="toggle" aria-pressed="false" aria-label="Sett ${esc(c.navn)}" style="left:${P(bx - 0.025)};top:${P(by - 0.012)};width:${P(bw + 0.22)};height:${P(bh + 0.024)}"></button>
       <span class="idag-merke" aria-hidden="true" style="left:${P(BILDEFELT.x + 0.022)};top:${P(BILDEFELT.y + BILDEFELT.h - 0.058)}">${CHECK}Sett i dag</span>
       <span class="tall" aria-hidden="true"></span>
-      <span class="antall" aria-hidden="true" style="left:${P(bx + bw + 0.14)};top:${P(by - 0.006)};height:${P(bh + 0.012)}"></span>
+      <span class="antall" aria-hidden="true" style="left:${P(lx + lw - 0.17)};width:${P(0.165)};justify-content:flex-end;top:${P(by - 0.006)};height:${P(bh + 0.012)}"></span>
       ${c.bonus ? '' : '<svg class="forord" viewBox="0 0 1500 2100" aria-hidden="true"><text x="229" y="1924.2"><tspan class="fo-sett">SETT</tspan><tspan class="fo-for"> (FØR)</tspan></text></svg>'}
       <span class="dato" aria-hidden="true" style="left:${P(dLeft)};top:${P(ly - 0.052)};width:${P(dW)};height:${P(0.07)}">
         <span class="hand" style="left:${P((lx - dLeft + 0.012) / dW)}"></span>
@@ -4278,7 +4278,7 @@ function pennMerker(c) {
   const s = Store.get(c.key), n = Store.days(c.key).length; if (!s) return '';
   const [bx, by, bw, bh] = c.sett.boks, [lx, ly, lw] = c.sett.linje, P = v => (v * 100).toFixed(3) + '%', dLeft = lx - 0.13, dW = lw + 0.15;
   return `<svg class="tick" viewBox="0 0 100 100" aria-hidden="true" style="left:${P(bx - 0.012)};top:${P(by - bh * 0.45)};width:${P(bw * 1.55)};height:${P(bh * 1.5)}">${PEN}</svg>
-    <span class="antall ${n >= 100 ? 'tre' : ''}" style="left:${P(bx + bw + 0.14)};top:${P(by - 0.006)};height:${P(bh + 0.012)}">${n > 1 ? `× ${n}` : ''}</span>
+    <span class="antall ${n >= 100 ? 'tre' : ''}" style="left:${P(lx + lw - 0.17)};width:${P(0.165)};justify-content:flex-end;top:${P(by - 0.006)};height:${P(bh + 0.012)}">${n > 1 ? `× ${n}` : ''}</span>
     <span class="dato" style="left:${P(dLeft)};top:${P(ly - 0.052)};width:${P(dW)};height:${P(0.07)}"><span class="hand" style="left:${P((lx - dLeft + 0.012) / dW)}">${fmtHand(s.date)}</span></span>`;
 }
 function vis(el) { el.hidden = false; el.classList.remove('on', 'snudd'); void el.offsetWidth; el.classList.add('on'); setTimeout(() => el.focus && el.focus(), 50); }
