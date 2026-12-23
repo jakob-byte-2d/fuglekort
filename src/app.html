@@ -694,11 +694,12 @@ button.tv-rad:focus-visible{outline:2px solid var(--spruce-ink);outline-offset:-
 .formodus .hint,.formodus .oppdrag-stripe{display:none}
 /* the walk-through is a temporary mode, in orange: the strip, the panel and «(FØR)» after SETT on the bird cards.
    «SETT (FØR)» is one line of SVG text in the card's own units (1500 x 2100) in the font of the printed SETT
-   (Barlow Semi Condensed Bold, from Fuglekort-builder); «SETT» is transparent and lies exactly on the printed one,
-   so «(FØR)» follows on the same baseline with the font's own word space. Measured on the card images: the text
-   starts at x 254.5, the baseline is at 1910, the size is 72.9 (tests/forsett_test.py checks it) */
+   (Barlow Condensed Bold, from Fuglekort-builder's trykkmal); «SETT» is transparent and lies exactly on the printed one,
+   so «(FØR)» follows on the same baseline with the font's own word space. Measured on the card images (the new design,
+   23 December 2026): the text starts at x 229, the baseline is at 1924.2, the size is 66.67 = 8 pt on a 2.5 in card
+   (tests/forsett_test.py checks it) */
 .forord{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .3s}
-.forord text{font-family:'Barlow SC Sett';font-weight:700;font-size:72.9px;white-space:pre}
+.forord text{font-family:'Barlow C Sett';font-weight:700;font-size:66.67px;white-space:pre}
 .forord .fo-sett{fill:transparent}
 .forord .fo-for{fill:#b84a25}
 .formodus .forord{opacity:1}
@@ -2420,7 +2421,7 @@ if (hashBonus) { const i = CARDS.findIndex(c => c.id === hashBonus[1].toLowerCas
 const pool = new Map();
 
 /* the picture field on the card (share of the card), the same on every card */
-const BILDEFELT = { x: .0573, y: .1695, w: .5147, h: .4362 };
+const BILDEFELT = { x: .0507, y: .1724, w: .5253, h: .4448 };   // the photo on the card (the new design from Fuglekort-builder, 23 December 2026)
 const altTekst = c => `${c.bonus ? 'Dyrekort' : `Fuglekort ${c.id}`}: ${c.navn}, ${c.latin}. ${c.status}.${settAv(c) === 'foto' && c.fotograf ? ` Foto: ${c.fotograf}.` : ''}`;
 function makeCard(i) {
   const c = CARDS[i];
@@ -2444,7 +2445,7 @@ function makeCard(i) {
       <span class="idag-merke" aria-hidden="true" style="left:${P(BILDEFELT.x + 0.022)};top:${P(BILDEFELT.y + BILDEFELT.h - 0.058)}">${CHECK}Sett i dag</span>
       <span class="tall" aria-hidden="true"></span>
       <span class="antall" aria-hidden="true" style="left:${P(bx + bw + 0.14)};top:${P(by - 0.006)};height:${P(bh + 0.012)}"></span>
-      ${c.bonus ? '' : '<svg class="forord" viewBox="0 0 1500 2100" aria-hidden="true"><text x="254.5" y="1910"><tspan class="fo-sett">SETT</tspan><tspan class="fo-for"> (FØR)</tspan></text></svg>'}
+      ${c.bonus ? '' : '<svg class="forord" viewBox="0 0 1500 2100" aria-hidden="true"><text x="229" y="1924.2"><tspan class="fo-sett">SETT</tspan><tspan class="fo-for"> (FØR)</tspan></text></svg>'}
       <span class="dato" aria-hidden="true" style="left:${P(dLeft)};top:${P(ly - 0.052)};width:${P(dW)};height:${P(0.07)}">
         <span class="hand" style="left:${P((lx - dLeft + 0.012) / dW)}"></span>
       </span>

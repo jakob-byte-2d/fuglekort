@@ -1,6 +1,6 @@
 // Hagefugler – offline-støtte for den frittstående appen.
 // build.py setter versjonen ut fra innholdet, så telefonene henter alt på nytt etter hver endring.
-const CACHE = 'hagefugler-3e16472339';
+const CACHE = 'hagefugler-b484a72429';
 const ASSETS = [
   "./",
   "index.html",
@@ -10,7 +10,7 @@ const ASSETS = [
   "icons/icon-512.png",
   "icons/icon-512-maskable.png",
   "icons/apple-touch-icon.png",
-  "fonts/barlow-semi-condensed-700-sett.woff",
+  "fonts/barlow-condensed-700-sett.woff",
   "fonts/caveat-latin-500-normal.woff2",
   "fonts/caveat-latin-600-normal.woff2",
   "fonts/caveat-latin-ext-500-normal.woff2",

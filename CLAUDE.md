@@ -38,6 +38,7 @@ det du må vite før du endrer noe. Repoet heter `fuglekort` på GitHub, men lig
 - **Bildene på kortene:** Fotografier (standard) eller Illustrasjoner (id `tegneserie`). KI-illustrasjonene er fjernet
   fra appen (9. desember 2026): importen tar dem ikke med, og kortene har ikke feltet `bilde`. Et kort uten bilde i det
   valgte settet viser det andre settet. Fra 10. desember 2026 har alle 73 fuglene og alle 16 dyrekortene både fotografi og illustrasjon.
+- **Kortdesignet** kommer fra Fuglekort-builder (trykkmalen, samme som de trykte kortene, fra 23. desember 2026). Flytter fotoet seg på kortet, rett `BILDEFELT` i `src/app.html`.
 - Ord: appen og kortstokken heter **Hagefugler**; den tegnede versjonen heter **Illustrasjoner**.
 
 ## Hvor ting ligger
