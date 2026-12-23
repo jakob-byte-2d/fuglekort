@@ -1,6 +1,6 @@
 // Hagefugler – offline-støtte for den frittstående appen.
 // build.py setter versjonen ut fra innholdet, så telefonene henter alt på nytt etter hver endring.
-const CACHE = 'hagefugler-8345e77bdb';
+const CACHE = 'hagefugler-44eb1a5098';
 const ASSETS = [
   "./",
   "index.html",
